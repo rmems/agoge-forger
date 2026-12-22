@@ -14,7 +14,6 @@ def inspect_lora_targets(
     model, _ = load_base_model(model_id, trust_remote_code, quant_config=None)
 
     leaf_groups: dict[str, dict[str, Any]] = {}
-    full_module_matches: list[dict[str, Any]] = []
 
     patterns = [
         r"q_proj",
@@ -43,19 +42,6 @@ def inspect_lora_targets(
             types_set: set[str] = leaf_groups[leaf]["types"]
             types_set.add(mod_class)
 
-            params = sum(p.numel() for p in module.parameters())
-            dtype = str(next(module.parameters()).dtype) if params > 0 else "unknown"
-
-            full_module_matches.append(
-                {
-                    "name": name,
-                    "leaf": leaf,
-                    "class": mod_class,
-                    "params": params,
-                    "dtype": dtype,
-                }
-            )
-
     # Convert sets to lists for JSON
     for leaf, group in leaf_groups.items():
         group["types"] = list(group["types"])
@@ -70,7 +56,7 @@ def inspect_lora_targets(
         "model_id": model_id,
         "architectures": getattr(model.config, "architectures", []),
         "candidate_leaf_names": leaf_groups,
-        "full_module_matches_count": len(full_module_matches),
+        "full_module_matches_count": sum(group["count"] for group in leaf_groups.values()),
         "recommended_common_targets": common_targets,
         "custom_architecture_warnings": [
             "Always inspect 'gka', 'kalman', or 'ssm' modules before adding them to target_modules."
