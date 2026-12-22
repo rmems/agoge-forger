@@ -41,9 +41,9 @@ class TrainingConfig(BaseModel):
     save_total_limit: int | None = 2
     resume_from_latest_checkpoint: bool = False
     resume_checkpoint_path: str | None = None
-    # Existing YAML may still say ``chunked_nll``. TRL 1.15 treats that name as a
-    # deprecated alias of ``nll``, and ``nll`` no longer materializes [seq, vocab]
-    # logits. ``_build_training_args`` sends ``nll``.
+    # Preserve the requested implementation. On locked TRL 1.4.0, chunked_nll
+    # avoids full-sequence logits; nll remains the default. Unsupported modes
+    # or upstream substitutions fail during trainer setup.
     loss_type: str = "nll"
     activation_offloading: bool = False
 

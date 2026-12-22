@@ -1,14 +1,17 @@
 import functools
 import inspect
+import json
 import os
 import types
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import torch
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from trl import SFTConfig, SFTTrainer
+from trl import __version__ as trl_version
 
 from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins, write_artifact_index
 from ..datasets import load_jsonl_dataset
@@ -41,7 +44,7 @@ def _build_training_args(config, out_dir):
 
       * `training.max_seq_length` -> `SFTConfig.max_length`
       * `dataset_text_field`      -> `SFTConfig.dataset_text_field`
-      * `training.loss_type`      -> `nll` when the YAML value is `chunked_nll`
+      * `training.loss_type`      -> unchanged; reject upstream substitutions
 
     `runtime.save_safetensors` is deliberately *not* forwarded: Transformers 5
     removed `save_safetensors` from `TrainingArguments` because checkpoint
@@ -51,7 +54,7 @@ def _build_training_args(config, out_dir):
     """
     if config.training.completion_only_loss and config.dataset_text_field != "text":
         raise ValueError("completion_only_loss requires dataset_text_field=text")
-    return SFTConfig(
+    training_args = SFTConfig(
         output_dir=out_dir,
         per_device_train_batch_size=config.training.batch_size,
         gradient_accumulation_steps=config.training.gradient_accumulation_steps,
@@ -67,20 +70,22 @@ def _build_training_args(config, out_dir):
         max_length=config.training.max_seq_length,
         dataset_text_field=config.dataset_text_field,
         completion_only_loss=config.training.completion_only_loss,
-        loss_type=_sft_loss_type(config.training.loss_type),
+        loss_type=config.training.loss_type,
         activation_offloading=config.training.activation_offloading,
     )
 
+    _require_loss_type(config.training.loss_type, training_args.loss_type)
+    return training_args
 
-def _sft_loss_type(loss_type: str) -> str:
-    """Send TRL the loss name it still accepts.
 
-    TRL 1.15 warns and rewrites ``chunked_nll`` to ``nll`` because that default
-    already scores tokens without building the full logits tensor.
-    """
-    if loss_type == "chunked_nll":
-        return "nll"
-    return loss_type
+def _require_loss_type(requested: str, effective: str) -> None:
+    """Refuse upstream aliases rather than misrepresenting a requested implementation."""
+    if requested != effective:
+        raise ValueError(
+            f"TRL {trl_version} changed requested loss_type={requested!r} to {effective!r}. "
+            "Use a TRL version supporting the requested mode, or explicitly configure "
+            f"loss_type={effective!r}."
+        )
 
 
 def _build_sft_trainer(model, dataset, tokenizer, training_args):
@@ -91,6 +96,7 @@ def _build_sft_trainer(model, dataset, tokenizer, training_args):
     `TypeError` at construction time. `tests/test_trainer_trl_api.py` pins this
     call against the installed TRL so the next rename fails CI.
     """
+    requested_loss_type = training_args.loss_type
     if training_args.completion_only_loss:
         dataset = prepare_completion_dataset(dataset, tokenizer, training_args)
         training_args.dataset_kwargs = {
@@ -103,7 +109,22 @@ def _build_sft_trainer(model, dataset, tokenizer, training_args):
         processing_class=tokenizer,
         args=training_args,
     )
+    _require_loss_type(requested_loss_type, trainer.args.loss_type)
     _score_cpu_tokens_in_pytorch(trainer.model)
+    evidence_path = Path(training_args.output_dir) / "loss_selection.json"
+    evidence_path.parent.mkdir(parents=True, exist_ok=True)
+    evidence_path.write_text(
+        json.dumps(
+            {
+                "requested_loss_type": requested_loss_type,
+                "effective_loss_type": trainer.args.loss_type,
+                "trl_version": trl_version,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     return trainer
 
 

@@ -50,15 +50,24 @@ masks are regenerated from the exact text and declared boundary.
 The trainer receives pretokenized IDs, internally derived labels (`-100` for
 masked tokens), and a backwards-compatible completion mask with explicit
 `SFTConfig.completion_only_loss=True`. Optional YAML `loss_type: chunked_nll`
-uses the same NLL without materializing full-sequence `lm_head` logits;
-`activation_offloading: true` offloads decoder activations. Default remains
-`loss_type: nll`. Explicit labels also support TRL versions
+is passed unchanged to TRL. On the locked TRL 1.4.0 stack it uses the same NLL
+without materializing full-sequence `lm_head` logits; `activation_offloading: true`
+offloads decoder activations. Default remains `loss_type: nll`. TRL rejects
+unsupported combinations, including PEFT adapters on `lm_head` and Liger with
+`chunked_nll`; choose compatible adapter targets or explicitly request `nll`.
+If a different TRL version rewrites the requested mode during config or trainer
+construction, Agoge fails with the requested/effective names and TRL version.
+It does not silently accept an alias. Explicit labels also support TRL versions
 that build labels during dataset preparation instead of in the collator.
 Before trainer construction,
 `completion_preprocessing.json` records the boundary unit, no-truncation policy,
 row and supervised-target counts, maximum token length, and SHA-256 over the
 prepared rows (including metadata). The ordinary run manifest retains the
-resolved training configuration. The evidence file proves preprocessing only;
+resolved training configuration. After successful trainer construction,
+`loss_selection.json` in the trainer output directory records `requested_loss_type`,
+`effective_loss_type`, and `trl_version`. This records setup, not completed training
+or measured GPU memory savings. Previously sealed reports are unchanged.
+The preprocessing evidence file proves preprocessing only;
 it is not evidence that a training run completed.
 
 `tests/test_trainer_trl_api.py` uses a local tiny model and tokenizer to inspect
@@ -67,3 +76,13 @@ downloads or production training.
 
 For offline budget filtering before a new freeze, see
 [completion admission](completion-admission.md).
+
+The paired loss regression in `tests/test_trainer_trl_api.py` runs CPU forward and
+backward only, from identical seed-53 tiny-model weights and completion/padding
+masks, with and without decoder LoRA. It checks full logits for `nll`, no logits
+for `chunked_nll`, finite losses/gradients, and parity (loss: rtol 1e-5, atol 1e-6;
+gradients: rtol 1e-4, atol 1e-6). RTX 5080 behavior remains unverified. A GPU
+comparison must pin identical base weights, frozen data, sequence lengths,
+precision, adapter targets, batch/accumulation, seed and update schedule; compare
+both modes and record peak allocated/reserved VRAM, throughput and any OOM.
+Collect profiling separately from these measurements.

@@ -153,12 +153,12 @@ def test_yaml_bf16_reaches_sft_config(tmp_path, enabled):
 
 
 def test_chunked_nll_and_activation_offloading_reach_sft_config(config, tmp_path):
-    """Keep the YAML alias and send TRL the loss name it still accepts."""
+    """Forward explicit loss and offloading requests without substitution."""
     config.training.loss_type = "chunked_nll"
     config.training.activation_offloading = True
     args = _build_training_args(config, str(tmp_path))
     assert config.training.loss_type == "chunked_nll"
-    assert args.loss_type == "nll"
+    assert args.loss_type == "chunked_nll"
     assert args.activation_offloading is True
 
 
@@ -406,3 +406,112 @@ def test_source_eos_suppresses_only_added_eos_at_length_limit(
     assert trainer.train_dataset[0]["text"] == text
     assert batch["input_ids"].tolist() == [ids]
     assert batch["labels"].tolist() == [labels]
+
+
+@pytest.mark.parametrize("adapter_targets", [None, ["q_proj", "v_proj"]])
+def test_loss_modes_preserve_execution_and_gradients(
+    config, model, tokenizer, tmp_path, adapter_targets
+):
+    """Compare installed TRL paths on identical CPU weights, inputs, and masks."""
+    import copy
+    import json
+
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from trl import __version__ as trl_version
+
+    torch.manual_seed(53)
+    model = AutoModelForCausalLM.from_config(model.config)
+    if adapter_targets is not None:
+        model = get_peft_model(
+            model, LoraConfig(r=2, target_modules=adapter_targets, task_type="CAUSAL_LM")
+        )
+    rows = Dataset.from_list(
+        [
+            {"text": "hello world agoge", "completion_start_char": 12},
+            {"text": "hello world[UNK]", "completion_start_char": 6},
+        ]
+    )
+    results = []
+    for mode in ("nll", "chunked_nll"):
+        config.training.loss_type = mode
+        out_dir = tmp_path / mode
+        args = completion_args(config, out_dir)
+        trainer = _build_sft_trainer(copy.deepcopy(model), rows, tokenizer, args)
+        assert trainer.args.loss_type == mode
+        batch = next(iter(trainer.get_train_dataloader()))
+        assert batch["input_ids"].device.type == "cpu"
+        assert next(trainer.model.parameters()).device.type == "cpu"
+        pairs = sorted(zip(batch["input_ids"].tolist(), batch["labels"].tolist()))
+        assert pairs == [([2, 3, 0, 1], [-100, 3, 0, -100]), ([2, 3, 4, 0], [-100, -100, 4, 0])]
+        trainer.model.eval()  # Disable dropout; do not take an optimizer step.
+        loss, outputs = trainer.compute_loss(trainer.model, dict(batch), return_outputs=True)
+        assert torch.isfinite(loss)
+        if mode == "chunked_nll":
+            assert outputs.logits is None
+        else:
+            assert outputs.logits.shape == (2, 4, 5)
+        loss.backward()
+        gradients = {}
+        for name, parameter in trainer.model.named_parameters():
+            if parameter.requires_grad:
+                assert parameter.grad is not None, name
+                assert torch.isfinite(parameter.grad).all(), name
+                gradients[name] = parameter.grad.detach().clone()
+        assert any(
+            torch.count_nonzero(gradient, dim=tuple(range(gradient.ndim)))
+            for gradient in gradients.values()
+        )
+        evidence = json.loads((out_dir / "loss_selection.json").read_text())
+        assert evidence == {
+            "requested_loss_type": mode,
+            "effective_loss_type": mode,
+            "trl_version": trl_version,
+        }
+        results.append((batch, loss.detach(), gradients))
+    for key in results[0][0]:
+        torch.testing.assert_close(results[0][0][key], results[1][0][key], rtol=0, atol=0)
+    torch.testing.assert_close(results[0][1], results[1][1], rtol=1e-5, atol=1e-6)
+    assert results[0][2].keys() == results[1][2].keys()
+    for name, gradient in results[0][2].items():
+        torch.testing.assert_close(gradient, results[1][2][name], rtol=1e-4, atol=1e-6)
+
+
+def test_chunked_loss_rejects_lm_head_adapter(config, model, tokenizer, tmp_path):
+    from peft import LoraConfig, get_peft_model
+
+    model = get_peft_model(
+        model, LoraConfig(r=2, target_modules=["lm_head"], task_type="CAUSAL_LM")
+    )
+    config.training.loss_type = "chunked_nll"
+    args = completion_args(config, tmp_path)
+    rows = Dataset.from_list([{"text": "hello world", "completion_start_char": 6}])
+    with pytest.raises(ValueError, match="chunked_nll.*lm_head"):
+        _build_sft_trainer(model, rows, tokenizer, args)
+    assert not (tmp_path / "loss_selection.json").exists()
+
+
+@pytest.mark.parametrize("boundary", ["config", "trainer"])
+def test_upstream_loss_substitution_is_rejected(
+    config, model, dataset, tokenizer, tmp_path, monkeypatch, boundary
+):
+    """Simulate upstream mutation at each boundary, keeping real TRL construction."""
+    from agoge_forger.train import trainer as trainer_module
+
+    config.training.loss_type = "chunked_nll"
+    name = "SFTConfig" if boundary == "config" else "SFTTrainer"
+    constructor = getattr(trainer_module, name)
+
+    def rewriting_constructor(*args, **kwargs):
+        result = constructor(*args, **kwargs)
+        target = result if boundary == "config" else result.args
+        target.loss_type = "nll"
+        return result
+
+    monkeypatch.setattr(trainer_module, name, rewriting_constructor)
+    with pytest.raises(
+        ValueError, match="TRL .* changed requested loss_type='chunked_nll' to 'nll'"
+    ):
+        args = _build_training_args(config, str(tmp_path))
+        _build_sft_trainer(model, dataset, tokenizer, args)
+    assert not (tmp_path / "loss_selection.json").exists()
