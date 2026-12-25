@@ -44,6 +44,9 @@ uv run agoge inspect-lora-targets --model-id openbmb/MiniCPM5-1B-Base
 
 `trust_remote_code` defaults to `false`; enable it only after an explicit architecture review.
 
+Try the [offline completed-orders SQL lesson](docs/completed-orders-lesson.md)
+for a fixture-based introduction to training data and independent evaluation.
+
 ## Using just
 
 The root [`justfile`](justfile) wraps the common commands as short recipes. `just` is a
