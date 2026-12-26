@@ -18,7 +18,16 @@ from agoge_forger.train.completion import completion_tokens
 
 @pytest.fixture
 def admission_tokenizer(tmp_path):
-    backend = Tokenizer(WordLevel({"[UNK]": 0, "[EOS]": 1, "Prompt": 2, "café": 3}, "[UNK]"))
+    vocabulary = {
+        "[UNK]": 0,
+        "[EOS]": 1,
+        "Prompt": 2,
+        "café": 3,
+        "French": 4,
+        "for": 5,
+        "coffee?": 6,
+    }
+    backend = Tokenizer(WordLevel(vocabulary, "[UNK]"))
     backend.pre_tokenizer = WhitespaceSplit()
     tokenizer = PreTrainedTokenizerFast(  # nosec B106 - vocabulary markers, not credentials.
         tokenizer_object=backend, unk_token="[UNK]", eos_token="[EOS]"
@@ -103,7 +112,7 @@ def test_entry_point_exact_budget_histogram_and_reproducibility(tmp_path, admiss
     assert report["token_length_histogram"] == {"6": 2, "7": 1}
     assert (report["source_rows"], report["admitted_rows"], report["over_budget_rows"]) == (3, 2, 1)
     expected_encoding = {
-        "input_ids": [2, 0, 0, 0, 3, 1],
+        "input_ids": [2, 4, 5, 6, 3, 1],
         "completion_mask": [0, 0, 0, 0, 1, 1],
         "labels": [-100, -100, -100, -100, 3, 1],
     }
