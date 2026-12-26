@@ -4,6 +4,7 @@ import json
 import os
 import subprocess  # nosec B404 - exercises the installed CLI with synthetic fixtures.
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,16 @@ from agoge_forger.train.completion import completion_tokens
 
 @pytest.fixture
 def admission_tokenizer(tmp_path):
-    backend = Tokenizer(WordLevel({"[UNK]": 0, "[EOS]": 1, "Prompt": 2, "café": 3}, "[UNK]"))
+    vocabulary = {
+        "[UNK]": 0,
+        "[EOS]": 1,
+        "Prompt": 2,
+        "café": 3,
+        "French": 4,
+        "for": 5,
+        "coffee?": 6,
+    }
+    backend = Tokenizer(WordLevel(vocabulary, "[UNK]"))
     backend.pre_tokenizer = WhitespaceSplit()
     tokenizer = PreTrainedTokenizerFast(  # nosec B106 - vocabulary markers, not credentials.
         tokenizer_object=backend, unk_token="[UNK]", eos_token="[EOS]"
@@ -72,45 +82,53 @@ def write_rows(path, rows):
 
 def test_entry_point_exact_budget_histogram_and_reproducibility(tmp_path, admission_tokenizer):
     directory, tokenizer = admission_tokenizer
+    prompt = "Prompt French for coffee? "
     rows = [
         {
-            "canonical_id": "short",
-            "lineage_id": "one",
-            "text": "Prompt café",
-            "completion_start_char": 7,
-        },
-        {
-            "canonical_id": "long",
-            "lineage_id": "two",
-            "text": "Prompt café café",
-            "completion_start_char": 7,
-        },
-        {
-            "canonical_id": "eos",
-            "lineage_id": "three",
-            "text": "Prompt café [EOS]",
-            "completion_start_char": 7,
-        },
+            "canonical_id": name,
+            "lineage_id": "invented-vocabulary-tutor",
+            "text": prompt + answer,
+            "completion_start_char": len(prompt),
+        }
+        for name, answer in [("short", "café"), ("long", "café café"), ("eos", "café [EOS]")]
     ]
     source = tmp_path / "source.jsonl"
     write_rows(source, rows)
     before = source.read_bytes()
     output = tmp_path / "admitted"
-    result = run_admission(source, directory, output)
+    budget = 6
+    result = run_admission(source, directory, output, budget)
     assert result.returncode == 0, result.stderr
     admitted = [json.loads(line) for line in (output / "admitted.jsonl").read_text().splitlines()]
     assert admitted == [rows[0], rows[2]]
+    decisions = [json.loads(line) for line in (output / "decisions.jsonl").read_text().splitlines()]
+    assert decisions == [
+        {"source_line": 1, "tokens": 6, "decision": "admitted"},
+        {"source_line": 2, "tokens": 7, "decision": "over_budget"},
+        {"source_line": 3, "tokens": 6, "decision": "admitted"},
+    ]
     report = json.loads((output / "admission_report.json").read_text())
     assert report["completion_format"] == "frozen-text-v1"
-    assert report["token_length_histogram"] == {"3": 2, "4": 1}
+    assert report["token_length_histogram"] == {"6": 2, "7": 1}
     assert (report["source_rows"], report["admitted_rows"], report["over_budget_rows"]) == (3, 2, 1)
-    assert all(len(completion_tokens(row, tokenizer, 3)["input_ids"]) == 3 for row in admitted)
+    expected_encoding = {
+        "input_ids": [2, 4, 5, 6, 3, 1],
+        "completion_mask": [0, 0, 0, 0, 1, 1],
+        "labels": [-100, -100, -100, -100, 3, 1],
+    }
+    for row in admitted:
+        assert completion_tokens(row, tokenizer, budget) == expected_encoding
     assert source.read_bytes() == before
+    assert report["source_sha256"] == sha256(before).hexdigest()
+    for name in ("admitted", "decisions"):
+        assert (
+            report[f"{name}_sha256"] == sha256((output / f"{name}.jsonl").read_bytes()).hexdigest()
+        )
     second = tmp_path / "again"
-    assert run_admission(source, directory, second).returncode == 0
+    assert run_admission(source, directory, second, budget).returncode == 0
     for name in ("admitted.jsonl", "decisions.jsonl", "admission_report.json"):
         assert (second / name).read_bytes() == (output / name).read_bytes()
-    assert run_admission(source, directory, output).returncode == 1
+    assert run_admission(source, directory, output, budget).returncode == 1
     assert (output / "admitted.jsonl").read_text().count("\n") == 2
 
 
