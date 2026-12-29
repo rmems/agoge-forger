@@ -345,7 +345,11 @@ def _execute_training(config, producer_provenance, session):
     # Reject a bad dataset_text_field here, while it is still cheap: scanning
     # the raw JSONL needs no tokenizer, so a misconfigured run dies before
     # `load_base_model` spends time and VRAM below.
-    validate_dataset_text_field_in_source(config.dataset_path, config.dataset_text_field)
+    validate_dataset_text_field_in_source(
+        config.dataset_path,
+        config.dataset_text_field,
+        completion_only_loss=config.training.completion_only_loss,
+    )
 
     logger.info(f"Loading {config.model_id} for run {config.run_name}")
     model, tokenizer = load_base_model(

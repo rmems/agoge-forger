@@ -27,6 +27,16 @@ new source revision before freezing them.
 Rows with invalid boundaries, ambiguous offsets, no effective content targets,
 or precomputed loss controls fail the entire command. No truncation is allowed.
 
+Both admission formats and [completion-only training](completion-only-training.md)
+use the same text-only encoder. Omit these top-level fields, even when empty:
+`image`, `images`, `image_url`, `image_path`, `pixel_values`, `audio`, `audios`,
+`audio_url`, `audio_path`, `video`, `videos`, `video_url`, `video_path`, `media`,
+`attachment` and `attachments`. Any such field aborts admission before publication,
+even on an over-budget row. Training with `completion_only_loss: true` also scans
+pre-rendered rows before loading the model. The check examines column names only.
+Opaque metadata and text content stay outside its scope. Gemma and MedGemma still
+require checkpoint-specific tokenizer, loader, update and reload qualification.
+
 The inclusive budget counts the trainer's encoding, including added special tokens
 and terminal EOS. Output contains `admitted.jsonl`, a source-line-indexed
 `decisions.jsonl`, and `admission_report.json` with the complete token-length

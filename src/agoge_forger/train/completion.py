@@ -7,6 +7,35 @@ from pathlib import Path
 
 from ..logging import logger
 
+_MEDIA_FIELDS = frozenset(
+    {
+        "image",
+        "images",
+        "image_url",
+        "image_path",
+        "pixel_values",
+        "audio",
+        "audios",
+        "audio_url",
+        "audio_path",
+        "video",
+        "videos",
+        "video_url",
+        "video_path",
+        "media",
+        "attachment",
+        "attachments",
+    }
+)
+
+
+def require_text_only_completion(row, *, line_number=None):
+    """Reserve media input columns on the pre-rendered completion path."""
+    fields = _MEDIA_FIELDS.intersection(row)
+    if fields:
+        location = f"Line {line_number}: " if line_number is not None else ""
+        raise ValueError(f"{location}text-only completion rejects media fields: {sorted(fields)}")
+
 
 @dataclass(frozen=True)
 class _Token:
@@ -161,6 +190,7 @@ def _validate_budget(token_count, max_length):
 
 
 def _completion_encoding(row, tokenizer):
+    require_text_only_completion(row)
     text, start = completion_boundary(row)
     tokens = _tokenize_with_offsets(text, tokenizer)
     tokens = _remove_redundant_eos(tokens, text, tokenizer)
