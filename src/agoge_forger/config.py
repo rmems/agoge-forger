@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
@@ -123,26 +124,28 @@ class ExperimentConfig(BaseModel):
         return normalize_revision(value)
 
 
+def _validate_config_mapping(data: object, yaml_path: str) -> dict[object, Any]:
+    error_prefix = f"Invalid config file '{yaml_path}':"
+    match data:
+        case {"quantization": _}:
+            raise ValueError(
+                f"{error_prefix} remove the 'quantization' section and use "
+                "top-level YAML keys: load_in_4bit, bnb_4bit_quant_type, bnb_4bit_compute_dtype, "
+                "bnb_4bit_use_double_quant."
+            )
+        case dict():
+            for key in ("dataset_path", "model_id"):
+                if key not in data:
+                    raise ValueError(f"{error_prefix} missing required key '{key}'")
+            return data
+        case _:
+            raise ValueError(f"{error_prefix} expected a YAML mapping, got {type(data).__name__}")
+
+
 def load_config(yaml_path: str) -> ExperimentConfig:
     config_path = resolve_existing_path(yaml_path, must_be_file=True)
     with config_path.open("r") as f:
-        data = yaml.safe_load(f)
-
-    # Validate loaded YAML structure
-    if data is None or not isinstance(data, dict):
-        raise ValueError(
-            f"Invalid config file '{yaml_path}': expected a YAML mapping, got {type(data).__name__}"
-        )
-    if "quantization" in data:
-        raise ValueError(
-            f"Invalid config file '{yaml_path}': remove the 'quantization' section and use "
-            "top-level YAML keys: load_in_4bit, bnb_4bit_quant_type, bnb_4bit_compute_dtype, "
-            "bnb_4bit_use_double_quant."
-        )
-    if "dataset_path" not in data:
-        raise ValueError(f"Invalid config file '{yaml_path}': missing required key 'dataset_path'")
-    if "model_id" not in data:
-        raise ValueError(f"Invalid config file '{yaml_path}': missing required key 'model_id'")
+        data = _validate_config_mapping(yaml.safe_load(f), yaml_path)
 
     # Resolve relative `dataset_path` entries against the directory of
     # the config file itself, not the current working directory, so
