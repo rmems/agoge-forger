@@ -133,6 +133,12 @@ def load_config(yaml_path: str) -> ExperimentConfig:
         raise ValueError(
             f"Invalid config file '{yaml_path}': expected a YAML mapping, got {type(data).__name__}"
         )
+    if "quantization" in data:
+        raise ValueError(
+            f"Invalid config file '{yaml_path}': remove the 'quantization' section and use "
+            "top-level YAML keys: load_in_4bit, bnb_4bit_quant_type, bnb_4bit_compute_dtype, "
+            "bnb_4bit_use_double_quant."
+        )
     if "dataset_path" not in data:
         raise ValueError(f"Invalid config file '{yaml_path}': missing required key 'dataset_path'")
     if "model_id" not in data:
