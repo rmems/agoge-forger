@@ -152,6 +152,27 @@ def test_invalid_rows_abort_without_publishing(tmp_path, admission_tokenizer, ro
     assert "line 2" in result.stdout + result.stderr
 
 
+def test_media_on_later_row_aborts_text_only_admission(tmp_path, admission_tokenizer):
+    directory, _ = admission_tokenizer
+    source = tmp_path / "source.jsonl"
+    row = {"text": "Prompt café", "completion_start_char": 7}
+    write_rows(source, [row, {**row, "images": ["inert-placeholder"]}])
+    output = tmp_path / "admitted"
+    result = run_admission(source, directory, output)
+    assert result.returncode == 1
+    assert "line 2: text-only completion" in result.stdout + result.stderr
+    assert "images" in result.stdout + result.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("field", ["image", "audio", "videos", "pixel_values", "attachments"])
+def test_training_encoder_rejects_media_before_budget_filter(admission_tokenizer, field):
+    _, tokenizer = admission_tokenizer
+    row = {"text": "Prompt café", "completion_start_char": 7, field: ["inert-placeholder"]}
+    with pytest.raises(ValueError, match=f"text-only completion rejects media fields.*{field}"):
+        completion_tokens(row, tokenizer, 2)
+
+
 def test_all_over_budget_is_a_valid_empty_admission(tmp_path, admission_tokenizer):
     directory, _ = admission_tokenizer
     source = tmp_path / "source.jsonl"

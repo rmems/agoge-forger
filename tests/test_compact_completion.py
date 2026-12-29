@@ -132,7 +132,9 @@ def test_compact_entry_point_counts_rendered_rows(tmp_path, admission_tokenizer)
     assert source.read_bytes() == original_bytes
 
 
-@pytest.mark.parametrize("extra", [{"text": "conflicting"}, {"labels": []}, {"after": "apple"}])
+@pytest.mark.parametrize(
+    "extra", [{"text": "conflicting"}, {"labels": []}, {"after": "apple"}, {"audio": "inert"}]
+)
 def test_compact_entry_point_fails_closed(tmp_path, admission_tokenizer, extra):
     directory, _ = admission_tokenizer
     source = tmp_path / "pairs.jsonl"
