@@ -7,6 +7,7 @@ import torch
 from ..config import ExperimentConfig
 from ..datasets import iter_normalized_rows
 from ..logging import logger
+from .completion import require_text_only_completion
 
 BYTES_PER_GB = 1024**3
 COMMON_LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
@@ -185,7 +186,9 @@ def validate_dataset_text_field(columns, dataset_text_field):
     return dataset_text_field
 
 
-def validate_dataset_text_field_in_source(dataset_path, dataset_text_field):
+def validate_dataset_text_field_in_source(
+    dataset_path, dataset_text_field, *, completion_only_loss=False
+):
     """Check ``dataset_text_field`` on every source row, before the model load.
 
     Checking column *names* alone is not enough. A file whose first row carries
@@ -203,6 +206,9 @@ def validate_dataset_text_field_in_source(dataset_path, dataset_text_field):
     rows = 0
     for index, row in iter_normalized_rows(dataset_path):
         rows += 1
+        if completion_only_loss:
+            # A media field on a later row can disappear during Arrow schema inference.
+            require_text_only_completion(row, line_number=index)
         value = row.get(dataset_text_field)
         if not isinstance(value, str):
             problem = (

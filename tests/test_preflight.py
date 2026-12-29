@@ -184,6 +184,19 @@ def test_source_scan_rejects_a_field_absent_from_a_later_row(second_row, reason,
         validate_dataset_text_field_in_source(str(dataset_path), "body")
 
 
+def test_only_completion_preflight_reserves_media_columns_on_later_rows(tmp_path):
+    source = tmp_path / "rows.jsonl"
+    row = {"text": "Prompt answer", "completion_start_char": 7}
+    second = {**row, "images": ["inert-placeholder"]}
+    source.write_text(json.dumps(row) + "\n" + json.dumps(second) + "\n")
+
+    assert validate_dataset_text_field_in_source(str(source), "text") == "text"
+    with pytest.raises(
+        ValueError, match="Line 2: text-only completion rejects media fields.*images"
+    ):
+        validate_dataset_text_field_in_source(str(source), "text", completion_only_loss=True)
+
+
 def test_source_scan_skips_blank_lines_and_rejects_an_empty_dataset(tmp_path):
     padded = tmp_path / "padded.jsonl"
     padded.write_text('\n\n{"text": "hello"}\n')
