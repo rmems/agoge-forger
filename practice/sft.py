@@ -51,6 +51,97 @@ def train(model, optimizer, batch, steps) -> None:
     )
 
 
+def _seed_stale_gradients(model):
+    # Make the first forward pass just as sensitive to stale gradients as later ones.
+    for parameter in model.parameters():
+        if parameter.requires_grad:
+            parameter.grad = torch.ones_like(parameter)
+
+
+def _require_cleared_gradients(model, forward):
+    for param in model.parameters():
+        if param.grad is not None and param.grad.ne(0).any():
+            raise AssertionError(f"Clear gradients before training forward pass {forward}")
+
+
+def _has_gradient(model):
+    return any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
+
+
+def _matches_cross_entropy(scores, targets, gradient):
+    # Match the log-softmax used by cross-entropy, including its rounding.
+    precision = torch.promote_types(scores.dtype, torch.float32)
+    expected = scores.log_softmax(dim=-1).to(precision).exp()
+    expected[~targets.any(dim=-1)] = 0
+    expected[targets] -= 1
+    mean = expected / targets.sum()
+    return torch.allclose(gradient, expected.to(gradient), atol=1e-6) or torch.allclose(
+        gradient, mean.to(gradient), atol=1e-6
+    )
+
+
+def check_supervision(logits, targets):
+    """Check the fixed batch's supervised positions and cross-entropy gradients."""
+    gradient = logits.grad
+    if gradient[~targets.any(dim=-1)].ne(0).any():
+        raise AssertionError("Use the masked labels from the batch, including IGNORE")
+    scores = logits.detach()
+    # An upcast loss rounds only the final gradient back to the model's dtype.
+    if scores.dtype in (torch.float16, torch.bfloat16) and _matches_cross_entropy(
+        scores.float(), targets, gradient
+    ):
+        return
+    if not _matches_cross_entropy(scores, targets, gradient):
+        raise AssertionError(
+            "Compute cross-entropy on raw logits with the masked next-token targets"
+        )
+
+
+class _LoopChecks:
+    def __init__(self, model, batch, peaks):
+        self.model = model
+        self.batch = batch
+        self.inputs = batch[0].clone()
+        self.targets = peaks.gt(0)
+        self.forwards = 0
+        self.updates = 0
+        self.logits = None
+
+    def before_forward(self, module, args, kwargs):
+        inputs = args[0] if args else next(iter(kwargs.values()), None)
+        torch.testing.assert_close(inputs, self.inputs, msg="Pass the batch input IDs to the model")
+        self.forwards += 1
+        _require_cleared_gradients(module, self.forwards)
+
+    def after_forward(self, _module, _inputs, logits):
+        # Only a backward pass through this forward can populate logits.grad.
+        self.logits = logits
+        if logits.requires_grad:
+            logits.retain_grad()
+
+    def before_step(self, _optimizer, _args, _kwargs):
+        if self.logits is None or self.logits.grad is None:
+            raise AssertionError("Run a fresh forward and backward before each optimizer step")
+        check_supervision(self.logits, self.targets)
+        if not _has_gradient(self.model):
+            raise AssertionError("Keep the parameter gradients until the optimizer step")
+        self.logits = None
+        self.updates += 1
+
+    def run(self, optimizer, steps):
+        model = self.model
+        _seed_stale_gradients(model)
+        with (
+            model.register_forward_pre_hook(self.before_forward, with_kwargs=True),
+            model.register_forward_hook(self.after_forward),
+            optimizer.register_step_pre_hook(self.before_step),
+        ):
+            train(model, optimizer, self.batch, steps=steps)
+
+        if self.updates != steps:
+            raise AssertionError(f"Expected {steps} optimizer steps, got {self.updates}")
+
+
 def check():
     torch.manual_seed(7)
     inputs = INPUT_IDS.clone()
@@ -78,8 +169,7 @@ def check():
 
     before = causal_loss(model(inputs), labels)
     backward(before)
-    has_gradient = any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
-    torch.testing.assert_close(has_gradient, True, msg="Expected a nonzero gradient")
+    torch.testing.assert_close(_has_gradient(model), True, msg="Expected a nonzero gradient")
     snapshot = [p.detach().clone() for p in model.parameters()]
     update(optimizer)
     changed = any(
@@ -87,8 +177,13 @@ def check():
     )
     torch.testing.assert_close(changed, True, msg="Expected an optimizer update")
 
-    start = causal_loss(model(inputs), labels).item()
-    train(model, optimizer, (inputs, labels), steps=30)
+    # Test the loop on the original weights, even if the first update solved the batch.
+    with torch.no_grad():
+        for parameter, old in zip(model.parameters(), snapshot, strict=True):
+            parameter.copy_(old)
+    start = before.item()
+    for steps in (1, 30):
+        _LoopChecks(model, (inputs, labels), peaks).run(optimizer, steps)
     end = causal_loss(model(inputs), labels).item()
     torch.testing.assert_close(
         end < start * 0.8, True, msg=f"Expected the loss to fall from {start:.3f}, got {end:.3f}"

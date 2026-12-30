@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from agoge_forger.cli import app
@@ -11,6 +12,7 @@ from agoge_forger.consumer_contract import (
     refuse_gpu,
     run_consumer_contract,
 )
+from agoge_forger.data.datasets import normalize_row
 
 ROOT = Path(__file__).resolve().parents[1]
 GOOD = ROOT / "tests" / "fixtures" / "consumer" / "messages_and_instruction.jsonl"
@@ -101,6 +103,13 @@ def test_same_stem_inputs_keep_distinct_sidecars(tmp_path):
         str(first.resolve()),
         str(second.resolve()),
     }
+
+
+def test_consumer_workflow_tracks_the_parser_implementation():
+    workflow = ROOT / ".github" / "workflows" / "consumer_contract.yml"
+    paths = yaml.safe_load(workflow.read_text(encoding="utf-8"))["on"]["pull_request"]["paths"]
+    parser = normalize_row.__module__.replace(".", "/")
+    assert f"src/{parser}.py" in paths
 
 
 def test_pr_workflows_never_receive_hf_token():
