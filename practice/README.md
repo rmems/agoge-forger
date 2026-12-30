@@ -34,6 +34,10 @@ and values, next-token alignment, output shape, nonzero gradients, changed
 parameters, gradient clearing, and a drop in loss on the fixed batch. The
 checker counts optimizer updates in separate runs of 1 and 30 steps.
 
+For contributors with the project dev dependencies installed,
+`uv run pytest practice/test_checker.py -q` tests the checker independently
+of the six exercise functions.
+
 For the walkthrough from a local prototype through SFT and evaluation, see
 the [offline completed-orders SQL lesson](https://github.com/rmems/agoge-forger/pull/243)
 ([tracking issue #240](https://github.com/rmems/agoge-forger/issues/240)).

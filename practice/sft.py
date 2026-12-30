@@ -68,6 +68,35 @@ def _has_gradient(model):
     return any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
 
 
+def _matches_cross_entropy(scores, targets, gradient):
+    # Match the log-softmax used by cross-entropy, including its rounding.
+    precision = torch.promote_types(scores.dtype, torch.float32)
+    expected = scores.log_softmax(dim=-1).to(precision).exp()
+    expected[~targets.any(dim=-1)] = 0
+    expected[targets] -= 1
+    mean = expected / targets.sum()
+    return torch.allclose(gradient, expected.to(gradient), atol=1e-6) or torch.allclose(
+        gradient, mean.to(gradient), atol=1e-6
+    )
+
+
+def check_supervision(logits, targets):
+    """Check the fixed batch's supervised positions and cross-entropy gradients."""
+    gradient = logits.grad
+    if gradient[~targets.any(dim=-1)].ne(0).any():
+        raise AssertionError("Use the masked labels from the batch, including IGNORE")
+    scores = logits.detach()
+    # An upcast loss rounds only the final gradient back to the model's dtype.
+    if scores.dtype in (torch.float16, torch.bfloat16) and _matches_cross_entropy(
+        scores.float(), targets, gradient
+    ):
+        return
+    if not _matches_cross_entropy(scores, targets, gradient):
+        raise AssertionError(
+            "Compute cross-entropy on raw logits with the masked next-token targets"
+        )
+
+
 class _LoopChecks:
     def __init__(self, model, batch, peaks):
         self.model = model
@@ -90,27 +119,10 @@ class _LoopChecks:
         if logits.requires_grad:
             logits.retain_grad()
 
-    def check_supervision(self):
-        gradient = self.logits.grad
-        ignored = ~self.targets.any(dim=-1)
-        if gradient[ignored].ne(0).any():
-            raise AssertionError("Use the masked labels from the batch, including IGNORE")
-        # For cross-entropy, the gradient is probability minus the one-hot target.
-        expected = self.logits.detach().softmax(dim=-1)
-        expected[ignored] = 0
-        expected[self.targets] -= 1
-        if torch.allclose(gradient, expected, atol=1e-6):
-            return  # Summed loss
-        torch.testing.assert_close(
-            gradient,
-            expected / self.targets.sum(),
-            msg="Compute cross-entropy on raw logits with the masked next-token targets",
-        )
-
     def before_step(self, _optimizer, _args, _kwargs):
         if self.logits is None or self.logits.grad is None:
             raise AssertionError("Run a fresh forward and backward before each optimizer step")
-        self.check_supervision()
+        check_supervision(self.logits, self.targets)
         if not _has_gradient(self.model):
             raise AssertionError("Keep the parameter gradients until the optimizer step")
         self.logits = None
