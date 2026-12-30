@@ -5,6 +5,7 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "practice/**"
       - "scripts/**"
       - "pyproject.toml"
       - "uv.lock"
@@ -43,3 +44,6 @@ jobs:
 
       - name: Pytest
         run: .venv/bin/pytest tests/
+
+      - name: Practice checker
+        run: .venv/bin/pytest practice/test_checker.py
