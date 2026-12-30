@@ -2,9 +2,10 @@ name: Consumer Contract
 
 # Fast PR gate: Agoge parser compatibility without training, GPU, or Hub tokens.
 
-on:
+"on":
   pull_request:
     paths:
+      - "src/agoge_forger/data/datasets.py"
       - "src/agoge_forger/datasets.py"
       - "src/agoge_forger/consumer_contract.py"
       - "src/agoge_forger/_cli_consumer.py"

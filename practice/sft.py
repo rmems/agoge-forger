@@ -51,6 +51,37 @@ def train(model, optimizer, batch, steps) -> None:
     )
 
 
+def _check_loop(model, optimizer, batch, steps):
+    # Make the first forward pass just as sensitive to stale gradients as later ones.
+    for parameter in model.parameters():
+        if parameter.requires_grad:
+            parameter.grad = torch.ones_like(parameter)
+
+    forwards = updates = 0
+
+    def check_gradients(module, _inputs):
+        nonlocal forwards
+        forwards += 1
+        for param in module.parameters():
+            if param.grad is not None and param.grad.ne(0).any():
+                raise AssertionError(f"Clear gradients before training forward pass {forwards}")
+
+    def count_step(_optimizer, _args, _kwargs):
+        nonlocal updates
+        updates += 1
+
+    with (
+        model.register_forward_pre_hook(check_gradients),
+        optimizer.register_step_post_hook(count_step),
+    ):
+        train(model, optimizer, batch, steps=steps)
+
+    if updates != steps:
+        raise AssertionError(f"Expected {steps} optimizer steps, got {updates}")
+    if forwards < steps:
+        raise AssertionError("Call model(inputs) for each training step")
+
+
 def check():
     torch.manual_seed(7)
     inputs = INPUT_IDS.clone()
@@ -88,7 +119,8 @@ def check():
     torch.testing.assert_close(changed, True, msg="Expected an optimizer update")
 
     start = causal_loss(model(inputs), labels).item()
-    train(model, optimizer, (inputs, labels), steps=30)
+    for steps in (1, 30):
+        _check_loop(model, optimizer, (inputs, labels), steps)
     end = causal_loss(model(inputs), labels).item()
     torch.testing.assert_close(
         end < start * 0.8, True, msg=f"Expected the loss to fall from {start:.3f}, got {end:.3f}"

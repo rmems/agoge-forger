@@ -24,11 +24,14 @@ exercise needs no model files or credentials.
 3. Implement `build_model`. The embedding and linear projection should produce
    one vocabulary-sized vector at each position.
 4. Implement `backward` and `update`. Use PyTorch autograd and the supplied optimizer.
-5. Implement `train`. Clear stale gradients before each forward pass.
+5. Implement `train`. Clear stale gradients before each forward pass. Use
+   `model(inputs)` so the checker can observe the forward pass. Run exactly
+   `steps` optimizer updates.
 
 The script stops at the first unfinished function. Its checks cover mask shape
 and values, next-token alignment, output shape, nonzero gradients, changed
-parameters, and a drop in loss on the fixed batch. Keep this batch for practice.
+parameters, gradient clearing, and a drop in loss on the fixed batch. The
+checker counts optimizer updates in separate runs of 1 and 30 steps.
 
 For the walkthrough from a local prototype through SFT and evaluation, see
 the [offline completed-orders SQL lesson](https://github.com/rmems/agoge-forger/pull/243)

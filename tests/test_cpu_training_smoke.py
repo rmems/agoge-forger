@@ -13,9 +13,10 @@ from typer.testing import CliRunner
 from agoge_forger.artifacts.producer_provenance import producer_provenance_from_config
 from agoge_forger.cli import app
 from agoge_forger.config import load_config
-from agoge_forger.datasets import load_jsonl_dataset
-from agoge_forger.split_contract import (
+from agoge_forger.data.datasets import load_jsonl_dataset
+from agoge_forger.data.split_contract import (
     canonical_json_bytes,
+    sha256_file,
     validate_split_manifest,
 )
 from agoge_forger.train.trainer import _build_sft_trainer, _build_training_args
@@ -63,7 +64,7 @@ def _freeze_fixture(tmp_path):
     manifest_path = output / "split_manifest.json"
     manifest = validate_split_manifest(manifest_path, source_path=source)
     train_path = output / manifest.splits["train"].path
-    return train_path
+    return manifest_path, train_path
 
 
 def _tiny_model_and_tokenizer():
@@ -98,7 +99,7 @@ def test_cpu_training_smoke(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.setenv("ACCELERATE_USE_CPU", "true")
     monkeypatch.setattr(datasets_config, "HF_DATASETS_CACHE", tmp_path / "dataset-cache")
-    train_path = _freeze_fixture(tmp_path)
+    manifest_path, train_path = _freeze_fixture(tmp_path)
     yaml = tmp_path / "smoke.yaml"
     yaml.write_text(
         f"model_id: local-smoke-fixture\nrevision: '{FIXTURE_REVISION}'\n"
@@ -110,25 +111,33 @@ def test_cpu_training_smoke(tmp_path, monkeypatch):
     )
     config = load_config(str(yaml))
     provenance = producer_provenance_from_config(config)
+    assert provenance.base_model_name_or_path == "local-smoke-fixture"
+    assert provenance.revision == FIXTURE_REVISION
     assert provenance.training_split_name == "train"
+    assert provenance.training_split_manifest_sha256 == sha256_file(manifest_path)
+    assert provenance.training_split_sha256 == sha256_file(train_path)
 
-    torch.manual_seed(7)
+    torch.default_generator.manual_seed(7)
     model, tokenizer = _tiny_model_and_tokenizer()
     dataset = load_jsonl_dataset(config.dataset_path, tokenizer)
     args = _build_training_args(config, str(tmp_path / "output"))
     args.use_cpu = True
     args.max_steps = 1
+    args.logging_nan_inf_filter = False
     args.save_strategy = "no"
     args.report_to = []
     trainer = _build_sft_trainer(model, dataset, tokenizer, args)
-    labels = trainer.train_dataset[0]["labels"]
-    assert labels == [-100, -100, tokenizer.convert_tokens_to_ids("answer"), tokenizer.eos_token_id]
+    expected = [-100, -100, tokenizer.convert_tokens_to_ids("answer"), tokenizer.eos_token_id]
+    assert trainer.train_dataset[0]["labels"] == expected
+    batch = next(iter(trainer.get_train_dataloader()))
+    assert batch["labels"].tolist() == [expected]
 
     weights = model.get_input_embeddings().weight
     before = weights.detach().clone()
     result = trainer.train()
     assert result.global_step == 1
     assert math.isfinite(result.training_loss)
+    assert torch.isfinite(weights).all()
     assert not torch.equal(before, weights)
 
     with train_path.open("ab") as handle:
