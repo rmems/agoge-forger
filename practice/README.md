@@ -26,7 +26,8 @@ exercise needs no model files or credentials.
 4. Implement `backward` and `update`. Use PyTorch autograd and the supplied optimizer.
 5. Implement `train`. Clear stale gradients before each forward pass. Use
    `model(inputs)` so the checker can observe the forward pass. Backpropagate
-   the resulting loss before each optimizer update. Run exactly `steps` updates.
+   the loss against the batch's masked labels before each optimizer update.
+   Run exactly `steps` updates.
 
 The script stops at the first unfinished function. Its checks cover mask shape
 and values, next-token alignment, output shape, nonzero gradients, changed

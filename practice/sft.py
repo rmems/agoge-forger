@@ -69,8 +69,9 @@ def _has_gradient(model):
 
 
 class _LoopChecks:
-    def __init__(self, model):
+    def __init__(self, model, peaks):
         self.model = model
+        self.targets = peaks.gt(0)
         self.forwards = 0
         self.updates = 0
         self.logits = None
@@ -85,18 +86,28 @@ class _LoopChecks:
         if logits.requires_grad:
             logits.retain_grad()
 
+    def check_supervision(self):
+        gradient = self.logits.grad
+        if gradient[~self.targets.any(dim=-1)].ne(0).any():
+            raise AssertionError("Use the masked labels from the batch, including IGNORE")
+        # A target's gradient reaches zero when its probability rounds to one.
+        expected_negative = self.targets & (self.logits.detach().softmax(dim=-1) < 1)
+        if not torch.equal(gradient.lt(0), expected_negative):
+            raise AssertionError("Check which next tokens the training loss targets")
+
     def before_step(self, _optimizer, _args, _kwargs):
         if self.logits is None or self.logits.grad is None:
             raise AssertionError("Run a fresh forward and backward before each optimizer step")
+        self.check_supervision()
         if not _has_gradient(self.model):
             raise AssertionError("Keep the parameter gradients until the optimizer step")
         self.logits = None
         self.updates += 1
 
 
-def _check_loop(model, optimizer, batch, steps):
+def _check_loop(model, optimizer, batch, steps, peaks):
     _seed_stale_gradients(model)
-    checks = _LoopChecks(model)
+    checks = _LoopChecks(model, peaks)
     with (
         model.register_forward_pre_hook(checks.before_forward),
         model.register_forward_hook(checks.after_forward),
@@ -143,9 +154,13 @@ def check():
     )
     torch.testing.assert_close(changed, True, msg="Expected an optimizer update")
 
-    start = causal_loss(model(inputs), labels).item()
+    # Test the loop on the original weights, even if the first update solved the batch.
+    with torch.no_grad():
+        for parameter, old in zip(model.parameters(), snapshot, strict=True):
+            parameter.copy_(old)
+    start = before.item()
     for steps in (1, 30):
-        _check_loop(model, optimizer, (inputs, labels), steps)
+        _check_loop(model, optimizer, (inputs, labels), steps, peaks)
     end = causal_loss(model(inputs), labels).item()
     torch.testing.assert_close(
         end < start * 0.8, True, msg=f"Expected the loss to fall from {start:.3f}, got {end:.3f}"
