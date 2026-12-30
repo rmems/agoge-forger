@@ -17,12 +17,7 @@ _MAX_TOKENIZER_CONFIG_BYTES = 4 * 1024 * 1024
 _TOKENIZER_FILE_SUFFIXES = frozenset({".codes", ".jinja", ".json", ".model", ".tokenizer", ".txt"})
 
 
-def offline_pretrained(
-    factory: Any,
-    source: str | Path,
-    *,
-    revision: str | None = None,
-) -> Any:
+def _pretrained_loader(factory: Any) -> Any:
     # Read the attribute directly instead of `getattr(..., None)`. The None
     # default put None in the inferred type of `loader`, and Qodana would not
     # narrow it back out through `callable()`, a standalone `is None` guard, or
@@ -35,6 +30,16 @@ def offline_pretrained(
         raise TypeError("from_pretrained is missing") from exc
     if not callable(loader):
         raise TypeError("from_pretrained is not callable")
+    return loader
+
+
+def offline_pretrained(
+    factory: Any,
+    source: str | Path,
+    *,
+    revision: str | None = None,
+) -> Any:
+    loader = _pretrained_loader(factory)
     revision_kwarg = {} if revision is None else {"revision": revision}
     return loader(
         source,
@@ -51,6 +56,17 @@ def _local_inventory(source: Path) -> tuple[Path, Path, bool] | None:
     return resolved, resolved, False
 
 
+def _snapshot_inventory(snapshot: Path) -> tuple[Path, Path, bool] | None:
+    snapshots = snapshot.parent
+    if any((snapshots.name != "snapshots", snapshot.is_symlink(), not snapshot.is_dir())):
+        return None
+    boundary = snapshots.parent.resolve(strict=True)
+    resolved_snapshot = snapshot.resolve(strict=True)
+    if not resolved_snapshot.is_relative_to(boundary):
+        return None
+    return resolved_snapshot, boundary, True
+
+
 def _cached_snapshot(candidate: str | Path, revision: str | None) -> tuple[Path, Path, bool] | None:
     source = Path(candidate)
     if source.exists() or source.is_symlink():
@@ -64,14 +80,7 @@ def _cached_snapshot(candidate: str | Path, revision: str | None) -> tuple[Path,
     if config is None:
         return None
     snapshot = Path(config).parent
-    snapshots = snapshot.parent
-    if any((snapshots.name != "snapshots", snapshot.is_symlink(), not snapshot.is_dir())):
-        return None
-    boundary = snapshots.parent.resolve(strict=True)
-    resolved_snapshot = snapshot.resolve(strict=True)
-    if not resolved_snapshot.is_relative_to(boundary):
-        return None
-    return resolved_snapshot, boundary, True
+    return _snapshot_inventory(snapshot)
 
 
 def _trusted_inventory_file(path: Path, boundary: Path, *, allow_symlink: bool) -> Path | None:
@@ -132,6 +141,16 @@ def _configured_tokenizer_paths(config: dict[str, object]) -> list[object] | Non
     return paths
 
 
+def _decode_tokenizer_config(encoded: bytes) -> dict[str, object] | None:
+    if len(encoded) > _MAX_TOKENIZER_CONFIG_BYTES:
+        return None
+    try:
+        config = json.loads(encoded)
+    except (MemoryError, RecursionError, ValueError):
+        return None
+    return config if isinstance(config, dict) else None
+
+
 def _load_tokenizer_config(
     config_path: Path,
     boundary: Path,
@@ -143,13 +162,7 @@ def _load_tokenizer_config(
         return None
     with trusted_config.open("rb") as handle:
         encoded = handle.read(_MAX_TOKENIZER_CONFIG_BYTES + 1)
-    if len(encoded) > _MAX_TOKENIZER_CONFIG_BYTES:
-        return None
-    try:
-        config = json.loads(encoded)
-    except (MemoryError, RecursionError, ValueError):
-        return None
-    return config if isinstance(config, dict) else None
+    return _decode_tokenizer_config(encoded)
 
 
 def _resolve_tokenizer_references(

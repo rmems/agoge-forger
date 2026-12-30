@@ -46,15 +46,19 @@ def cached_snapshot(repo_id: str, revision: str | None, cache_dir: str | Path) -
     return snapshot if snapshot.is_dir() and not snapshot.is_symlink() else None
 
 
+def _cached_blob(snapshot: Path, candidate: Path) -> Path | None:
+    try:
+        target = candidate.resolve(strict=True)
+        target.relative_to((snapshot.parent.parent / "blobs").resolve(strict=True))
+    except (OSError, RuntimeError, ValueError):
+        return None
+    return target if target.is_file() and not target.is_symlink() else None
+
+
 def _cached_file(snapshot: Path, name: str) -> Path | None:
     candidate = snapshot / name
     if candidate.is_symlink():
-        try:
-            target = candidate.resolve(strict=True)
-            target.relative_to((snapshot.parent.parent / "blobs").resolve(strict=True))
-        except (OSError, RuntimeError, ValueError):
-            return None
-        return target if target.is_file() and not target.is_symlink() else None
+        return _cached_blob(snapshot, candidate)
     return candidate if candidate.is_file() else None
 
 
@@ -69,7 +73,9 @@ def _physical_shards(snapshot: Path) -> set[str]:
 def _unsharded_shapes(snapshot: Path) -> dict[str, tuple[int, ...]] | None:
     physical = _physical_shards(snapshot)
     index = snapshot / "model.safetensors.index.json"
-    if physical != {_WEIGHTS_NAME} or index.exists() or index.is_symlink():
+    if physical != {_WEIGHTS_NAME}:
+        return None
+    if index.exists() or index.is_symlink():
         return None
     weights = _cached_file(snapshot, _WEIGHTS_NAME)
     return None if weights is None else safetensors_shapes(weights)
@@ -83,21 +89,15 @@ def _weight_map(snapshot: Path) -> dict[str, Any] | None:
         payload = json.loads(index.read_text(encoding="utf-8"))
     except (OSError, RecursionError, ValueError):
         return None
+    return _parse_weight_map(payload)
+
+
+def _parse_weight_map(payload: object) -> dict[str, Any] | None:
     weight_map = payload.get("weight_map") if isinstance(payload, dict) else None
     return weight_map if isinstance(weight_map, dict) and weight_map else None
 
 
-def _sharded_shapes(snapshot: Path) -> dict[str, tuple[int, ...]] | None:
-    weight_map = _weight_map(snapshot)
-    if weight_map is None:
-        return None
-    shards = _shard_filenames(weight_map)
-    if (
-        shards is None
-        or shards != _physical_shards(snapshot)
-        or not _numbered_shards_complete(shards)
-    ):
-        return None
+def _read_shards(snapshot: Path, shards: set[str]) -> dict[str, dict[str, tuple[int, ...]]] | None:
     shard_shapes = {}
     for name in shards:
         if not _is_root_model_shard_name(name):
@@ -107,7 +107,25 @@ def _sharded_shapes(snapshot: Path) -> dict[str, tuple[int, ...]] | None:
         if not shapes:
             return None
         shard_shapes[name] = shapes
-    if not _weight_map_matches_shards(weight_map, shard_shapes):
+    return shard_shapes
+
+
+def _verified_shards(snapshot: Path, weight_map: dict[str, Any]) -> set[str] | None:
+    shards = _shard_filenames(weight_map)
+    if shards is None or shards != _physical_shards(snapshot):
+        return None
+    return shards if _numbered_shards_complete(shards) else None
+
+
+def _sharded_shapes(snapshot: Path) -> dict[str, tuple[int, ...]] | None:
+    weight_map = _weight_map(snapshot)
+    if weight_map is None:
+        return None
+    shards = _verified_shards(snapshot, weight_map)
+    if shards is None:
+        return None
+    shard_shapes = _read_shards(snapshot, shards)
+    if shard_shapes is None or not _weight_map_matches_shards(weight_map, shard_shapes):
         return None
     return {
         tensor_name: shape

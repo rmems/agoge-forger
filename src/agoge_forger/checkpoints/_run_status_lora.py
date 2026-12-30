@@ -215,6 +215,18 @@ def _inventory_usable(
     return extras <= optional.keys() and all(shapes[key] == optional[key] for key in extras)
 
 
+def _target_coverage_usable(
+    modules: set[str], targets: TargetSpec, base_modules: dict[str, BaseModuleDimensions]
+) -> bool:
+    normalized_modules = {module.removeprefix(_BASE_MODEL_PREFIX) for module in modules}
+    expected_modules = {
+        module for module in base_modules if _module_matches_targets(module, targets)
+    }
+    return normalized_modules == expected_modules and _targets_cover_modules(
+        targets, normalized_modules
+    )
+
+
 def lora_shapes_usable(
     shapes: dict[str, tuple[int, ...]] | None,
     config: LoraConfig,
@@ -229,22 +241,11 @@ def lora_shapes_usable(
     if not pairs or not _pair_set_complete(pairs):
         return False
     modules = _left_pair_modules(pairs)
-    normalized_modules = {module.removeprefix(_BASE_MODEL_PREFIX) for module in modules}
-    expected_modules = {
-        module for module in base_modules if _module_matches_targets(module, targets)
-    }
-    # PEFT treats the exact string "all-linear" as a sentinel and resolves it
-    # against the loaded base model when the adapter is attached, then persists
-    # the literal sentinel to adapter_config.json. It is also a valid regex, so
-    # it parses here as a pattern matching a module literally named
-    # "all-linear" and leaves expected_modules empty. The target set is simply
-    # not knowable from adapter metadata, so skip the two coverage comparisons
-    # rather than report a genuine all-linear adapter as not ready. Every
-    # shape, DoRA, and inventory check below still applies.
-    coverage_knowable = config.target_modules != _ALL_LINEAR_TARGETS
+    # PEFT resolves "all-linear" against the loaded model. The serialized
+    # sentinel alone cannot establish coverage, but shapes still have to match.
     checks = (
-        not coverage_knowable or _targets_cover_modules(targets, normalized_modules),
-        not coverage_knowable or normalized_modules == expected_modules,
+        config.target_modules == _ALL_LINEAR_TARGETS
+        or _target_coverage_usable(modules, targets, base_modules),
         _left_pair_shapes_usable(shapes, pairs, config, base_modules),
         _dora_shapes_usable(shapes, modules, config, base_modules),
         _inventory_usable(shapes, pairs, config, base_modules),

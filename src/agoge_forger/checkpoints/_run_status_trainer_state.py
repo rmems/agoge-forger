@@ -90,12 +90,10 @@ def _adamw_betas_usable(value: Any) -> bool:
 
 
 def _adamw_group_scalars_usable(group: dict[str, Any]) -> bool:
-    return bool(
-        _finite_number(group.get("lr"), minimum=0)
-        and _adamw_betas_usable(group.get("betas"))
-        and _finite_number(group.get("eps"), minimum=0)
-        and _finite_number(group.get("weight_decay"), minimum=0)
-    )
+    scalars = ("lr", "eps", "weight_decay")
+    return all(
+        _finite_number(group.get(key), minimum=0) for key in scalars
+    ) and _adamw_betas_usable(group.get("betas"))
 
 
 def _adamw_group_flags_usable(group: dict[str, Any]) -> bool:
@@ -104,8 +102,7 @@ def _adamw_group_flags_usable(group: dict[str, Any]) -> bool:
         group.get(field) is None or isinstance(group.get(field), bool)
         for field in _ADAMW_NULLABLE_BOOL_FIELDS
     )
-    decoupled = "decoupled_weight_decay" not in group or group["decoupled_weight_decay"] is True
-    return required and nullable and decoupled
+    return all((required, nullable, group.get("decoupled_weight_decay", True) is True))
 
 
 def _group_parameter_ids(group: Any) -> list[Any] | None:
@@ -204,11 +201,13 @@ def _scheduler_payload_usable(
     step: int,
     group_count: int,
 ) -> bool:
-    last_epoch = None if payload is None else payload.get("last_epoch")
-    step_count = None if payload is None else payload.get("_step_count")
-    base_lrs = None if payload is None else payload.get("base_lrs")
-    last_lrs = None if payload is None else payload.get("_last_lr")
-    lr_lambdas = None if payload is None else payload.get("lr_lambdas")
+    if payload is None:
+        return False
+    last_epoch = payload.get("last_epoch")
+    step_count = payload.get("_step_count")
+    base_lrs = payload.get("base_lrs")
+    last_lrs = payload.get("_last_lr")
+    lr_lambdas = payload.get("lr_lambdas")
     return all(
         (
             _valid_int(last_epoch),
@@ -231,15 +230,16 @@ def trainer_state_usable(
     checkpoint_dir = Path(checkpoint)
     step = _trainer_state_step(checkpoint_dir)
     optimizer = torch_mapping(checkpoint_dir / "optimizer.pt", require_data_record=True)
-    groups = None if optimizer is None else optimizer.get("param_groups")
-    group_count = len(groups) if isinstance(groups, list) and groups else None
-    if step is None or group_count is None:
+    if step is None or optimizer is None:
+        return False
+    groups = optimizer.get("param_groups")
+    if not isinstance(groups, list) or not groups:
         return False
     return all(
         (
             _optimizer_payload_usable(optimizer, step, adapter_shapes),
             _scheduler_payload_usable(
-                torch_mapping(checkpoint_dir / "scheduler.pt"), step, group_count
+                torch_mapping(checkpoint_dir / "scheduler.pt"), step, len(groups)
             ),
             _rng_state_usable(checkpoint_dir),
         )

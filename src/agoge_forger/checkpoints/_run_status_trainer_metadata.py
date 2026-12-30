@@ -17,6 +17,17 @@ _MAX_TRAINER_STATE_BYTES = 4 * 1024 * 1024
 _READ_CHUNK_BYTES = 1024 * 1024
 
 
+def _read_bounded(descriptor: int, max_bytes: int) -> bytes | None:
+    content = bytearray()
+    while len(content) <= max_bytes:
+        remaining = max_bytes + 1 - len(content)
+        block = os.read(descriptor, min(_READ_CHUNK_BYTES, remaining))
+        if not block:
+            break
+        content.extend(block)
+    return bytes(content) if len(content) <= max_bytes else None
+
+
 def _bounded_regular_file(path: Path, max_bytes: int) -> bytes | None:
     try:
         if not stat.S_ISREG(path.lstat().st_mode):
@@ -35,14 +46,7 @@ def _bounded_regular_file(path: Path, max_bytes: int) -> bytes | None:
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             return None
-        content = bytearray()
-        while len(content) <= max_bytes:
-            remaining = max_bytes + 1 - len(content)
-            block = os.read(descriptor, min(_READ_CHUNK_BYTES, remaining))
-            if not block:
-                break
-            content.extend(block)
-        return bytes(content) if len(content) <= max_bytes else None
+        return _read_bounded(descriptor, max_bytes)
     finally:
         os.close(descriptor)
 
