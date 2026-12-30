@@ -42,6 +42,32 @@ def _trainer_parameter_names(model: Any) -> list[list[str]]:
     ]
 
 
+def _ordered_group_shapes(
+    model: Any,
+    shapes: dict[str, tuple[int, ...]],
+    serialized_names: dict[str, str],
+) -> list[list[tuple[int, ...]]] | None:
+    parameters = dict(model.named_parameters())
+    ordered_groups = []
+    used_serialized_names = set()
+    for parameter_names in _trainer_parameter_names(model):
+        ordered = []
+        for name in parameter_names:
+            serialized_name = serialized_names.get(name)
+            if serialized_name is None:
+                return None
+            parameter = parameters[name]
+            serialized_shape = shapes.get(serialized_name)
+            if serialized_name in used_serialized_names or serialized_shape != tuple(
+                parameter.shape
+            ):
+                return None
+            used_serialized_names.add(serialized_name)
+            ordered.append(serialized_shape)
+        ordered_groups.append(ordered)
+    return ordered_groups if used_serialized_names else None
+
+
 def ordered_trainable_shapes(
     shapes: dict[str, tuple[int, ...]], config: Any, base_config: Any
 ) -> list[list[tuple[int, ...]]] | None:
@@ -53,25 +79,7 @@ def ordered_trainable_shapes(
         serialized_names = _serialized_names_by_parameter(model)
         if serialized_names is None:
             return None
-        parameters = dict(model.named_parameters())
-        ordered_groups = []
-        used_serialized_names = set()
-        for parameter_names in _trainer_parameter_names(model):
-            ordered = []
-            for name in parameter_names:
-                serialized_name = serialized_names.get(name)
-                if serialized_name is None:
-                    return None
-                parameter = parameters[name]
-                serialized_shape = shapes.get(serialized_name)
-                if serialized_name in used_serialized_names or serialized_shape != tuple(
-                    parameter.shape
-                ):
-                    return None
-                used_serialized_names.add(serialized_name)
-                ordered.append(serialized_shape)
-            ordered_groups.append(ordered)
-        return ordered_groups if used_serialized_names else None
+        return _ordered_group_shapes(model, shapes, serialized_names)
     except (AttributeError, ImportError, KeyError, OSError, RuntimeError, TypeError, ValueError):
         return None
 

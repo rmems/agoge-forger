@@ -124,12 +124,15 @@ def _peft_serialized_module(module: str) -> bool:
 def _recognized_pairs(
     shapes: dict[str, tuple[int, ...]],
 ) -> dict[str, tuple[str, str, str]] | None:
-    pairs = {key: _pair_for_key(key) for key in shapes}
-    recognized = {key: pair for key, pair in pairs.items() if pair is not None}
-    if not all(_peft_serialized_module(module) for module, _, _ in recognized.values()):
-        return None
-    serialized_pair_keys = {key for key in shapes if not _PAIR_SEGMENTS.isdisjoint(key.split("."))}
-    return recognized if recognized.keys() == serialized_pair_keys else None
+    recognized = {}
+    for key in shapes:
+        if _PAIR_SEGMENTS.isdisjoint(key.split(".")):
+            continue
+        pair = _pair_for_key(key)
+        if pair is None or not _peft_serialized_module(pair[0]):
+            return None
+        recognized[key] = pair
+    return recognized
 
 
 def _pair_set_complete(pairs: dict[str, tuple[str, str, str]]) -> bool:

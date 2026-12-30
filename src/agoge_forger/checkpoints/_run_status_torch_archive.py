@@ -211,6 +211,18 @@ def _legacy_file_usable(path: Path) -> bool:
     return path.stat().st_size <= _MAX_MATERIALIZED_STORAGE_BYTES
 
 
+def _checkpoint_file_usable(
+    path: Path, *, is_zip: bool, mmap: bool, require_data_record: bool
+) -> bool:
+    if not is_zip:
+        return _legacy_file_usable(path)
+    return _archive_preflight(
+        path,
+        require_data_record=require_data_record,
+        max_storage_bytes=None if mmap else _MAX_MATERIALIZED_STORAGE_BYTES,
+    )
+
+
 def torch_mapping(
     path: Path,
     *,
@@ -224,17 +236,12 @@ def torch_mapping(
         loader = torch.load
         is_zip = zipfile.is_zipfile(path)
         load_kwargs = _restricted_load_kwargs(loader, allow_mmap=is_zip)
-        max_storage_bytes = (
-            None if load_kwargs.get("mmap") is True else _MAX_MATERIALIZED_STORAGE_BYTES
-        )
-        if is_zip:
-            if not _archive_preflight(
-                path,
-                require_data_record=require_data_record,
-                max_storage_bytes=max_storage_bytes,
-            ):
-                return None
-        elif not _legacy_file_usable(path):
+        if not _checkpoint_file_usable(
+            path,
+            is_zip=is_zip,
+            mmap=load_kwargs.get("mmap") is True,
+            require_data_record=require_data_record,
+        ):
             return None
         context = safe_globals() if allow_numpy else nullcontext()
         with context:
