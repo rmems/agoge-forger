@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from agoge_forger.config import ExperimentConfig, load_config
 
 
@@ -42,7 +44,7 @@ def test_load_minicpm5_code_repair_template(tmp_path):
 
     assert config.revision == "156170697656c48f69915b33a2fb44110242187c"
     assert config.training.completion_only_loss is True
-    assert config.training.learning_rate == 0.0001
+    assert config.training.learning_rate == pytest.approx(0.0001)
     assert config.quantization.load_in_4bit is True
     assert config.lora.target_modules == []
     assert config.lora.target_modules_mode == "discover_required"
