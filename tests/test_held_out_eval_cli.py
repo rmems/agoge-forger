@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from agoge_forger.cli import app
-from agoge_forger.data._token_provenance import (
+from agoge_forger.data.token_provenance import (
     _fingerprint_mapping,
     attach_pinned_tokenizer_revision,
     derive_tokenizer_provenance,

@@ -14,8 +14,8 @@ from typing import Any, TypedDict, Unpack
 from .._atomic_directory import rename_noreplace, require_rename_noreplace_support
 from .._source_snapshot import copy_source_snapshot, nearest_existing_output_ancestor
 from .._strict_json import decode_json_object
-from ._split_report import manifest_bytes, render_report
 from .datasets import normalize_row
+from .split_report import manifest_bytes, render_report
 from .split_schema import (
     SPLIT_NAMES,
     CanonicalIdentityPolicy,
@@ -68,7 +68,7 @@ class TrainingRepresentationTracker:
 
 
 @dataclass(frozen=True)
-class _SourceLine:
+class SourceLine:
     row: dict[str, Any]
     raw_line: bytes
     coordinate: str
@@ -124,17 +124,17 @@ def iter_source_records(
                 continue
             coordinate = f"{coordinate_path}:{line_number}"
             row = decode_json_object(raw_line, coordinate)
-            record = _build_source_record(
-                _SourceLine(
+            record = build_source_record(
+                SourceLine(
                     row=row,
                     raw_line=raw_line,
                     coordinate=coordinate,
-                    training_payload=_content_hash_payload(row, identity, line_number),
+                    training_payload=content_hash_payload(row, identity, line_number),
                 ),
                 identity,
                 require_declared_lineage=options.get("require_declared_lineage", False),
             )
-            _reject_duplicate_identity(record.member, seen_ids)
+            reject_duplicate_identity(record.member, seen_ids)
             if identity.content_hash_policy == "normalized-training-payload-v1":
                 tracker.observe(row, coordinate)
             record_count += 1
@@ -178,8 +178,8 @@ def _training_representation(row: Mapping[str, Any], coordinate: str) -> str:
     return "unknown"
 
 
-def _build_source_record(
-    source: _SourceLine,
+def build_source_record(
+    source: SourceLine,
     identity: CanonicalIdentityPolicy,
     *,
     require_declared_lineage: bool,
@@ -206,7 +206,7 @@ def _build_source_record(
     return SourceRecord(row=row, raw_line=source.raw_line, member=member)
 
 
-def _content_hash_payload(
+def content_hash_payload(
     row: dict[str, Any], identity: CanonicalIdentityPolicy, line_number: int
 ) -> Mapping[str, Any]:
     """Return the versioned payload used for exact-content grouping.
@@ -259,7 +259,7 @@ def _canonical_identity_string(value: str, field_name: str, coordinate: str) -> 
     return value
 
 
-def _reject_duplicate_identity(member: SplitMember, seen: dict[str, str]) -> None:
+def reject_duplicate_identity(member: SplitMember, seen: dict[str, str]) -> None:
     previous = seen.get(member.canonical_id)
     if previous is not None:
         raise ValueError(
@@ -600,3 +600,10 @@ def exclusive_write(path: Path, content: bytes) -> None:
             handle.write(content)
     except FileExistsError as exc:
         raise FileExistsError(f"refusing to overwrite frozen artifact: {path}") from exc
+
+
+# Keep the original spellings available through the legacy module alias.
+_SourceLine = SourceLine
+_build_source_record = build_source_record
+_content_hash_payload = content_hash_payload
+_reject_duplicate_identity = reject_duplicate_identity

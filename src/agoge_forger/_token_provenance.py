@@ -1,9 +1,9 @@
-"""Compatibility alias for :mod:`agoge_forger.data._token_provenance`."""
+"""Compatibility alias for :mod:`agoge_forger.data.token_provenance`."""
 
 import sys
-from importlib import import_module
 
-from .data._token_provenance import (
+from .data import token_provenance as _implementation
+from .data.token_provenance import (
     SerializerBinding,
     TokenizerBinding,
     attach_pinned_tokenizer_revision,
@@ -21,4 +21,4 @@ __all__ = [
     "derive_tokenizer_sha256",
 ]
 
-sys.modules[__name__] = import_module("agoge_forger.data._token_provenance")
+sys.modules[__name__] = _implementation

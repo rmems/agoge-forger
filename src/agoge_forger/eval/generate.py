@@ -11,7 +11,7 @@ from peft import PeftModel
 from transformers import set_seed
 
 from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins
-from ..data._token_provenance import TokenizerBinding
+from ..data.token_provenance import TokenizerBinding
 from ..models.load import load_base_model
 from .contract import DecodingContract, EvaluationArm
 from .score import GenerationRecord

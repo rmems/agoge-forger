@@ -535,6 +535,26 @@ def test_duplicate_canonical_identity_is_rejected_before_materialization(tmp_pat
 )
 def test_legacy_data_import_resolves_to_the_same_module(module: str) -> None:
     legacy = import_module(f"agoge_forger.{module}")
-    canonical = import_module(f"agoge_forger.data.{module}")
+    canonical = import_module(f"agoge_forger.data.{module.removeprefix('_')}")
 
     assert legacy is canonical
+
+
+@pytest.mark.parametrize(
+    ("module", "name"),
+    [
+        ("split_materialize", "SourceLine"),
+        ("split_materialize", "build_source_record"),
+        ("split_materialize", "content_hash_payload"),
+        ("split_materialize", "reject_duplicate_identity"),
+        ("split_validation", "identity_fields_match"),
+        ("split_validation", "manifest_records"),
+        ("split_validation", "recorded_source_coordinate_matches"),
+        ("split_validation", "require_expected_ownership"),
+    ],
+)
+def test_legacy_split_helpers_share_release_implementation(module: str, name: str) -> None:
+    legacy = import_module(f"agoge_forger.{module}")
+    canonical = import_module(f"agoge_forger.data.{module}")
+
+    assert getattr(legacy, f"_{name}") is getattr(canonical, name)

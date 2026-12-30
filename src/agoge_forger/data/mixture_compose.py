@@ -10,7 +10,6 @@ from pathlib import Path
 
 from .._atomic_directory import require_rename_noreplace_support
 from .._source_snapshot import nearest_existing_output_ancestor
-from ._mixture_report import manifest_bytes, render_report
 from .mixture_allocate import (
     MixtureGroup,
     SelectableRecord,
@@ -20,6 +19,7 @@ from .mixture_allocate import (
 )
 from .mixture_identity import require_lineage_isolation
 from .mixture_load import LoadedSource, load_source, require_tokenizer_agreement
+from .mixture_report import manifest_bytes, render_report
 from .mixture_result_schema import (
     MixtureArtifact,
     MixtureLineageAudit,

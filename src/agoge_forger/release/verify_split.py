@@ -9,21 +9,21 @@ from pathlib import Path, PurePosixPath
 from pydantic import ValidationError
 
 from .._strict_json import decode_json_object  # noinspection PyProtectedMember
-from ..data.split_materialize import (  # noinspection PyProtectedMember
+from ..data.split_materialize import (
     LeakageAuditBuilder,
+    SourceLine,
     SourceRecord,
     TrainingRepresentationTracker,
-    _build_source_record,
-    _content_hash_payload,
-    _reject_duplicate_identity,
-    _SourceLine,
+    build_source_record,
+    content_hash_payload,
+    reject_duplicate_identity,
 )
 from ..data.split_schema import SPLIT_NAMES, SplitArtifact, SplitManifest, SplitMember, sha256_bytes
-from ..data.split_validation import (  # noinspection PyProtectedMember
-    _identity_fields_match,
-    _manifest_records,
-    _recorded_source_coordinate_matches,
-    _require_expected_ownership,
+from ..data.split_validation import (
+    identity_fields_match,
+    manifest_records,
+    recorded_source_coordinate_matches,
+    require_expected_ownership,
 )
 from .report import BundleFailure
 from .schema import ReproducibilityBundle
@@ -151,7 +151,7 @@ def _member_failures(split_file: _SplitFile, context: _MemberContext) -> list[Bu
     for (line_number, line), member in zip(lines, artifact.members, strict=True):
         try:
             actual = _derive_member(relative, line_number, line, context)
-            _reject_duplicate_identity(actual.member, seen_ids)
+            reject_duplicate_identity(actual.member, seen_ids)
         except (TypeError, ValueError) as exc:
             return _identity_failure(
                 relative, f"{name} split record cannot be derived into a split member: {exc}"
@@ -176,12 +176,12 @@ def _derive_member(
     identity = context.manifest.canonical_identity
     coordinate = f"{relative}:{line_number}"
     row = decode_json_object(line, coordinate)
-    record = _build_source_record(
-        _SourceLine(
+    record = build_source_record(
+        SourceLine(
             row=row,
             raw_line=line,
             coordinate=coordinate,
-            training_payload=_content_hash_payload(row, identity, line_number),
+            training_payload=content_hash_payload(row, identity, line_number),
         ),
         identity,
         require_declared_lineage=False,
@@ -201,8 +201,8 @@ def _member_matches(
     # offline; the split file holds the materialized bytes.
     return (
         sha256_bytes(line) == expected.materialized_line_sha256
-        and _identity_fields_match(actual.member, expected)
-        and _recorded_source_coordinate_matches(expected.source_coordinate, manifest)
+        and identity_fields_match(actual.member, expected)
+        and recorded_source_coordinate_matches(expected.source_coordinate, manifest)
     )
 
 
@@ -228,7 +228,7 @@ def _manifest_policy_failures(relative: str, manifest: SplitManifest) -> list[Bu
                 )
             )
     try:
-        _require_expected_ownership(manifest, _manifest_records(manifest))
+        require_expected_ownership(manifest, manifest_records(manifest))
     except ValueError as exc:
         failures.append(BundleFailure(code="split_identity", path=relative, message=str(exc)))
     return failures

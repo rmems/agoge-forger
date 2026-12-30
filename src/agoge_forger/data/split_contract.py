@@ -5,7 +5,6 @@ implementation is separated by responsibility so materialization, validation,
 and derivative token statistics can evolve without duplicating that schema.
 """
 
-from ._token_provenance import SerializerBinding, TokenizerBinding
 from .split_loaders import (
     FrozenSplitBinding,
     bind_frozen_split,
@@ -36,6 +35,7 @@ from .split_schema import (
 )
 from .split_token_stats import TokenStatisticsDerivation, write_token_statistics
 from .split_validation import load_split_manifest, validate_split_manifest
+from .token_provenance import SerializerBinding, TokenizerBinding
 
 __all__ = [
     "SPLIT_ALGORITHM_VERSION",

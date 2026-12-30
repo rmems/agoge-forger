@@ -8,13 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from .._atomic_file import publish_bytes_noreplace, write_fsynced_bytes
-from ._token_provenance import (
-    SerializerBinding,
-    TokenizerBinding,
-    derive_serializer_provenance,
-    derive_tokenizer_provenance,
-    derive_tokenizer_sha256,
-)
 from .split_loaders import iter_materialized_records
 from .split_schema import (
     SPLIT_NAMES,
@@ -28,6 +21,13 @@ from .split_schema import (
     sha256_bytes,
 )
 from .split_validation import validate_split_manifest_snapshot
+from .token_provenance import (
+    SerializerBinding,
+    TokenizerBinding,
+    derive_serializer_provenance,
+    derive_tokenizer_provenance,
+    derive_tokenizer_sha256,
+)
 
 
 @dataclass(frozen=True)

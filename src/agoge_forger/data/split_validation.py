@@ -96,11 +96,11 @@ def _validate_split_manifest(
         manifest.leakage_audit,
         "stored leakage audit differs from recomputed audit",
     )
-    _require_expected_ownership(manifest, _manifest_records(manifest))
+    require_expected_ownership(manifest, manifest_records(manifest))
     return manifest
 
 
-def _manifest_records(manifest: SplitManifest) -> list[SourceRecord]:
+def manifest_records(manifest: SplitManifest) -> list[SourceRecord]:
     return [
         SourceRecord(row={}, raw_line=b"", member=member)
         for split in SPLIT_NAMES
@@ -123,7 +123,7 @@ def _validate_source(manifest: SplitManifest, source: Path) -> None:
             manifest.canonical_identity,
             source_coordinate_path=manifest.source.path,
         )
-    _require_expected_ownership(manifest, records)
+    require_expected_ownership(manifest, records)
     source_members = {record.member.canonical_id: record.member for record in records}
     manifest_members = {
         member.canonical_id: member
@@ -137,7 +137,7 @@ def _validate_source(manifest: SplitManifest, source: Path) -> None:
     )
 
 
-def _require_expected_ownership(manifest: SplitManifest, records: list[SourceRecord]) -> None:
+def require_expected_ownership(manifest: SplitManifest, records: list[SourceRecord]) -> None:
     spec = SplitMaterializationSpec(
         source_repository=manifest.source.repository,
         source_revision=manifest.source.revision,
@@ -206,16 +206,16 @@ def _artifact_member_matches(
 ) -> bool:
     """Compare artifact-derived fields without copying expected provenance onto actual."""
 
-    if not _identity_fields_match(actual, expected):
+    if not identity_fields_match(actual, expected):
         return False
-    if not _recorded_source_coordinate_matches(expected.source_coordinate, context.manifest):
+    if not recorded_source_coordinate_matches(expected.source_coordinate, context.manifest):
         return False
     if context.source_authenticated:
         return True
     return expected.raw_line_sha256 == actual.raw_line_sha256
 
 
-def _identity_fields_match(actual: SplitMember, expected: SplitMember) -> bool:
+def identity_fields_match(actual: SplitMember, expected: SplitMember) -> bool:
     return (
         actual.canonical_id,
         actual.lineage_id,
@@ -231,7 +231,7 @@ def _identity_fields_match(actual: SplitMember, expected: SplitMember) -> bool:
     )
 
 
-def _recorded_source_coordinate_matches(coordinate: str, manifest: SplitManifest) -> bool:
+def recorded_source_coordinate_matches(coordinate: str, manifest: SplitManifest) -> bool:
     prefix = f"{manifest.source.path}:"
     if not coordinate.startswith(prefix):
         return False
@@ -376,3 +376,10 @@ def resolve_split_path(manifest_path: Path, artifact: SplitArtifact) -> Path:
 def _require_equal(actual: object, expected: object, message: str) -> None:
     if actual != expected:
         raise ValueError(message)
+
+
+# Keep the original spellings available through the legacy module alias.
+_identity_fields_match = identity_fields_match
+_manifest_records = manifest_records
+_recorded_source_coordinate_matches = recorded_source_coordinate_matches
+_require_expected_ownership = require_expected_ownership

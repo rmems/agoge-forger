@@ -1,13 +1,13 @@
-"""Compatibility alias for :mod:`agoge_forger.data._split_report`."""
+"""Compatibility alias for :mod:`agoge_forger.data.split_report`."""
 
 import sys
-from importlib import import_module
 
-from .data._split_report import (
+from .data import split_report as _implementation
+from .data.split_report import (
     manifest_bytes,
     render_report,
 )
 
 __all__ = ["manifest_bytes", "render_report"]
 
-sys.modules[__name__] = import_module("agoge_forger.data._split_report")
+sys.modules[__name__] = _implementation
