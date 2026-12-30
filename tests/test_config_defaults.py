@@ -32,7 +32,8 @@ def test_flat_yaml_preserves_explicit_null_and_shard_size(tmp_path):
 
 
 def test_load_minicpm5_code_repair_template(tmp_path):
-    template = Path("configs/minicpm5_code_repair.yaml.example").read_text(encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    template = (root / "configs/minicpm5_code_repair.yaml.example").read_text(encoding="utf-8")
     (tmp_path / "sample.jsonl").write_text('{"text": "example"}\n', encoding="utf-8")
     config_path = tmp_path / "code_repair.yaml"
     config_path.write_text(

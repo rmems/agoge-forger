@@ -28,9 +28,11 @@ standalone CPU setup installs a CPU PyTorch wheel and uses a local token batch.
 The [offline completed-orders SQL walkthrough](https://github.com/rmems/agoge-forger/pull/243)
 traces an example from a prototype through the SFT and evaluation interfaces.
 
-To verify the installed Agoge SFT components offline, use Python 3.14 and the
-locked project environment. The full project lock can install CUDA libraries
-on Linux. The smoke test runs on CPU and uses a randomly initialized tiny model.
+Run the offline SFT smoke test on **Linux** with Python 3.14. The `freeze-split`
+step requires a temporary filesystem that supports `renameat2(RENAME_NOREPLACE)`.
+If necessary, set `TMPDIR` to a directory on a compatible filesystem. The locked
+project environment can install CUDA libraries, but this test uses a tiny,
+randomly initialized model on CPU.
 
 ```bash
 uv sync --python 3.14 --locked --extra dev
@@ -46,14 +48,32 @@ split. It needs no downloaded model or credentials.
 
 Follow the [RTX 5080 training guide](docs/rtx5080_local_training.md) to prepare a
 GPU run. Treat [the MiniCPM5 canary](configs/minicpm5_canary.yaml) as a GPU template.
-It ships with sample rows, an unset revision, and empty LoRA targets. In your
-run config, set `dataset_path` to the frozen train JSONL beside its split
-manifest, pin `revision` to the immutable base-model commit, and fill
-`target_modules` with targets checked against that revision. See the
-[frozen split contract](docs/frozen_split_and_eval_contracts.md).
+It ships with sample rows, an unset revision, and empty LoRA targets. Keep the
+[frozen snapshot](docs/frozen_split_and_eval_contracts.md) intact. Leave
+`split_manifest.json` at the snapshot root and point your run config at the
+train file inside `splits/`.
+
+```yaml
+dataset_path: /path/to/snapshot/splits/train.jsonl
+```
+
+Pin `revision` to the immutable base-model commit. The inspection commands have
+no `--revision` flag, so pass a local model snapshot of that exact commit. LoRA
+discovery loads weights. For example, to inspect the
+[MiniCPM5 code-repair revision](docs/completion-only-training.md), run
 
 ```bash
 uv run agoge check-torch
+model_snapshot=/path/to/snapshots/156170697656c48f69915b33a2fb44110242187c
+uv run agoge model-metadata --model-id "$model_snapshot"
+uv run agoge inspect-lora-targets --model-id "$model_snapshot"
+```
+
+Copy verified module names into `target_modules`. Keep `trust_remote_code`
+disabled unless the architecture has been explicitly reviewed. Once the run
+config is ready, start training with
+
+```bash
 uv run agoge train-qlora --config /path/to/prepared-gpu-canary.yaml
 ```
 
@@ -66,15 +86,6 @@ The canary is `openbmb/MiniCPM5-1B-Base`; the measured flagship is `ibm-granite/
 | `doctest-v1` (post hoc) | 11/16 | 10/16 | −0.0625 | 2 / 3 / 11 |
 
 The pre-registered `exact-match-v1` conclusion is **improved**, but the whole v1 delta is markdown-fence formatting (G0 fenced 16/16 replies, G1 0/16), not repair ability; under the format-invariant scorers the arms are indistinguishable at n=16. The pre-registered result is in [`reports/granite-4.1-first-sft/rm760-code-repair-v1-rm760-20260914/report.md`](reports/granite-4.1-first-sft/rm760-code-repair-v1-rm760-20260914/report.md); the post hoc re-score is #192 (#183). New measured runs still pin an immutable Hub revision and complete the compatibility, split, and evaluation contracts before inspecting results.
-
-To inspect an architecture before choosing LoRA targets:
-
-```bash
-uv run agoge model-metadata --model-id openbmb/MiniCPM5-1B-Base
-uv run agoge inspect-lora-targets --model-id openbmb/MiniCPM5-1B-Base
-```
-
-`trust_remote_code` defaults to `false`; enable it only after an explicit architecture review.
 
 ## Using just
 
