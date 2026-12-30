@@ -46,11 +46,16 @@ adapter weights and configuration, a `trainer_state.json` whose global step
 matches `N`, and usable `optimizer.pt` and `scheduler.pt` for that step.
 
 Keep the original launch configuration, including the number of processes
-(world size). A single-process Trainer restores RNG state from `rng_state.pth`.
-For a distributed run, verify a usable `rng_state_<rank>.pth` for every rank
-in the resumed launch. Changing the process count can change both data
-partitioning and which RNG files Trainer reads. Treat that as a changed
-experiment even if the step counter and optimizer are restored.
+(world size). Verify usable random number generator (RNG) state in the chosen
+checkpoint directory, including when you select an older checkpoint explicitly.
+
+- For a single-process run on CPU or CUDA, verify that `rng_state.pth` is usable.
+- For a distributed run, resume with the original world size and verify a
+  usable `rng_state_<rank>.pth` for every rank in the resumed launch.
+
+Missing RNG state can change the next updates. Changing the process count
+can change both data partitioning and which RNG files Trainer reads. Treat
+that as a changed experiment even if the step counter and optimizer are restored.
 
 ## Start a new training stage
 
