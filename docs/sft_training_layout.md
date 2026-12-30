@@ -23,6 +23,10 @@ A checkpoint with readable adapter weights and trainer metadata can still
 lack the state needed for an equivalent continuation.
 
 - For latest-checkpoint resume, run `agoge run-status <run_dir> --format table`.
+  Match the run's serialization setting so both commands select the same
+  checkpoint. The default excludes legacy `.bin` adapters. For a trusted run
+  that already sets `allow_unsafe_serialization: true` in the flat YAML
+  (`config.runtime.allow_unsafe_serialization`), add `--allow-unsafe-serialization`.
   Confirm that `resume_ready` is `yes` and that `resume_checkpoint_path` is
   the checkpoint you intend to use. If selection finds none, SFT starts fresh.
 - For an explicit path, check that directory directly. The status command
