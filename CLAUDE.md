@@ -27,7 +27,7 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
   `test`, `lint` (Ruff check and mypy), `train-smoke` (one offline CPU SFT step),
   and `eval-smoke` (requires an existing GPU-trained adapter at
   `adapters/minicpm5_canary` by default).
-- `uv run agoge --help` lists every CLI command (`src/agoge_forger/cli.py`).
+- `uv run agoge --help` lists every CLI command (`agoge_forger.cli:app`).
 - **Run the gate on Linux (WSL), not native Windows.** On native Windows the TRL
   import fails with a cp1252 decode error unless `PYTHONUTF8=1` is set; even then,
   mypy reports `os.O_DIRECTORY` (pass `--platform linux` to match CI) and about 300
