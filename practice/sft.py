@@ -1,4 +1,4 @@
-"""Complete the six TODOs, then run this file to check your implementation."""
+"""Complete the six functions, then run this file to check your implementation."""
 
 import math
 
@@ -14,32 +14,32 @@ EXPECTED_LABELS = torch.tensor([[IGNORE, IGNORE, 3, 4, IGNORE], [IGNORE, 5, 6, I
 
 
 def completion_labels(input_ids, prompt_lengths):
-    # TODO: Mask prompt positions and padding with IGNORE. Keep token IDs elsewhere.
+    # Mask prompt positions and padding with IGNORE. Keep token IDs elsewhere.
     raise NotImplementedError("completion_labels")
 
 
 def causal_loss(logits, labels):
-    # TODO: Align each position's logits with the next token, then compute cross-entropy.
+    # Align each position's logits with the next token, then compute cross-entropy.
     raise NotImplementedError("causal_loss")
 
 
 def build_model():
-    # TODO: Build a token embedding followed by a linear layer over the vocabulary.
+    # Build a token embedding followed by a linear layer over the vocabulary.
     raise NotImplementedError("build_model")
 
 
 def backward(loss):
-    # TODO: Compute parameter gradients.
+    # Compute parameter gradients.
     raise NotImplementedError("backward")
 
 
 def update(optimizer):
-    # TODO: Apply the optimizer update.
+    # Apply the optimizer update.
     raise NotImplementedError("update")
 
 
 def train(model, optimizer, batch, steps):
-    # TODO: Unpack (input_ids, labels), then repeat the training steps.
+    # Unpack (input_ids, labels), then repeat the training steps.
     raise NotImplementedError("train")
 
 
@@ -54,24 +54,37 @@ def check():
     torch.testing.assert_close(causal_loss(uniform, labels), torch.tensor(math.log(VOCAB_SIZE)))
     peaks = uniform.clone()
     peaks[0, 1, 3] = peaks[0, 2, 4] = peaks[1, 0, 5] = peaks[1, 1, 6] = 20
-    assert causal_loss(peaks, labels).item() < 1e-4, "Check the shift and ignore index"
+    torch.testing.assert_close(
+        causal_loss(peaks, labels),
+        torch.tensor(0.0),
+        atol=1e-4,
+        rtol=0,
+        msg="Check the shift and ignore index",
+    )
 
     model = build_model()
-    assert isinstance(model, nn.Module)
-    assert model(inputs).shape == uniform.shape
-    optimizer = torch.optim.SGD(model.parameters(), lr=0.2)
+    if not isinstance(model, nn.Module):
+        raise TypeError("build_model should return an nn.Module")
+    torch.testing.assert_close(tuple(model(inputs).shape), tuple(uniform.shape))
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.2, momentum=0.0, weight_decay=0.0)
 
     before = causal_loss(model(inputs), labels)
     backward(before)
-    assert any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
+    has_gradient = any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
+    torch.testing.assert_close(has_gradient, True, msg="Expected a nonzero gradient")
     snapshot = [p.detach().clone() for p in model.parameters()]
     update(optimizer)
-    assert any(not torch.equal(p, old) for p, old in zip(model.parameters(), snapshot, strict=True))
+    changed = any(
+        not torch.equal(p, old) for p, old in zip(model.parameters(), snapshot, strict=True)
+    )
+    torch.testing.assert_close(changed, True, msg="Expected an optimizer update")
 
     start = causal_loss(model(inputs), labels).item()
     train(model, optimizer, (inputs, labels), steps=30)
     end = causal_loss(model(inputs), labels).item()
-    assert end < start * 0.8, f"Expected the loss to fall from {start:.3f}, got {end:.3f}"
+    torch.testing.assert_close(
+        end < start * 0.8, True, msg=f"Expected the loss to fall from {start:.3f}, got {end:.3f}"
+    )
     print(f"All checks passed (loss {start:.3f} → {end:.3f})")
 
 

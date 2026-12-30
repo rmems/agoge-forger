@@ -31,7 +31,7 @@ uv sync --python 3.14 --locked --extra dev
 just train-smoke
 ```
 
-The smoke test freezes a local fixture using the installed CLI, validates the
+The smoke test freezes a local fixture using the Agoge CLI, validates the
 training split provenance, checks the completion mask, and verifies one
 optimizer update. It also checks that provenance validation rejects a modified
 split. It needs no downloaded model or credentials.

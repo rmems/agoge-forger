@@ -1,9 +1,6 @@
 """One offline SFT optimizer step on a provenance-validated local split."""
 
 import math
-import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 import torch
@@ -11,8 +8,10 @@ from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from transformers import AutoModelForCausalLM, LlamaConfig, PreTrainedTokenizerFast
+from typer.testing import CliRunner
 
 from agoge_forger.artifacts.producer_provenance import producer_provenance_from_config
+from agoge_forger.cli import app
 from agoge_forger.config import load_config
 from agoge_forger.datasets import load_jsonl_dataset
 from agoge_forger.split_contract import (
@@ -38,10 +37,9 @@ def _freeze_fixture(tmp_path):
     ]
     source.write_bytes(b"".join(canonical_json_bytes(row) + b"\n" for row in rows))
     output = tmp_path / "frozen"
-    agoge = Path(sys.executable).with_name("agoge.exe" if sys.platform == "win32" else "agoge")
-    subprocess.run(
+    result = CliRunner().invoke(
+        app,
         [
-            str(agoge),
             "freeze-split",
             "--source",
             str(source),
@@ -60,8 +58,8 @@ def _freeze_fixture(tmp_path):
             "--salt",
             "smoke-v1",
         ],
-        check=True,
     )
+    assert result.exit_code == 0, result.output
     manifest_path = output / "split_manifest.json"
     manifest = validate_split_manifest(manifest_path, source_path=source)
     train_path = output / manifest.splits["train"].path
@@ -75,10 +73,11 @@ def _tiny_model_and_tokenizer():
             ["[UNK]", "[PAD]", "[EOS]", "question", "answer", *(str(i) for i in range(24))]
         )
     }
-    backend = Tokenizer(WordLevel(vocab, unk_token="[UNK]"))
+    unk, pad, eos = "[UNK]", "[PAD]", "[EOS]"
+    backend = Tokenizer(WordLevel(vocab, unk_token=unk))
     backend.pre_tokenizer = Whitespace()
     tokenizer = PreTrainedTokenizerFast(
-        tokenizer_object=backend, unk_token="[UNK]", pad_token="[PAD]", eos_token="[EOS]"
+        tokenizer_object=backend, unk_token=unk, pad_token=pad, eos_token=eos
     )
     model = AutoModelForCausalLM.from_config(
         LlamaConfig(
