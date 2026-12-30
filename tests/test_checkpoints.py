@@ -234,7 +234,27 @@ def test_is_valid_checkpoint_accepts_path_or_str(tmp_path):
         ("train.fault_harness", "fault_harness"),
         ("run_status", "run_status"),
         ("cleanup_run", "cleanup_run"),
-        ("_run_status_validation", "_run_status_validation"),
+    ]
+    + [
+        (name, name)
+        for name in (
+            "_run_status_architecture",
+            "_run_status_artifact_index",
+            "_run_status_base_model",
+            "_run_status_hub_cache",
+            "_run_status_lora",
+            "_run_status_lora_config",
+            "_run_status_optimizer_order",
+            "_run_status_pretrained",
+            "_run_status_rng",
+            "_run_status_safetensors",
+            "_run_status_target_pattern",
+            "_run_status_torch_archive",
+            "_run_status_trainer_metadata",
+            "_run_status_trainer_state",
+            "_run_status_validation",
+            "_run_status_zip_directory",
+        )
     ],
 )
 def test_checkpoint_compatibility_imports_share_module_identity(legacy, current):
