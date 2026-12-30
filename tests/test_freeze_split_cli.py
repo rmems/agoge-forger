@@ -3,7 +3,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from agoge_forger.cli import app
-from agoge_forger.split_contract import canonical_json_bytes
+from agoge_forger.data.split_contract import canonical_json_bytes
 from tests.test_path_safety import _allowlist_ambient_tmp
 
 

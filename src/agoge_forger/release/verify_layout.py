@@ -8,8 +8,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from ..artifacts.safetensors_io import UNSAFE_WEIGHT_PATTERNS
+from ..data.split_schema import SplitManifest
 from ..eval import ArtifactIndex, ArtifactProducerProvenance
-from ..split_schema import SplitManifest
 from .report import BundleFailure
 from .verify_io import load_object
 

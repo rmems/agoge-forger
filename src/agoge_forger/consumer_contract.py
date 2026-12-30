@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from ._atomic_file import publish_bytes_replace
-from .datasets import normalize_row
+from .data.datasets import normalize_row
 from .path_safety import resolve_existing_path, resolve_output_directory
 
 SIDECAR_SCHEMA = "agoge.consumer-sidecar.v1"

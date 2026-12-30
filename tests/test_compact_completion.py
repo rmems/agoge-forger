@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agoge_forger.compact_completion import (
+from agoge_forger.data.compact_completion import (
     apply_search_replace,
     render_compact_row,
     search_replace_completion,
@@ -19,7 +19,7 @@ admission_tokenizer = admission_cases.admission_tokenizer
 
 
 def test_boolean_budget_is_rejected():
-    from agoge_forger.completion_admission import CompletionAdmissionPolicy
+    from agoge_forger.data.completion_admission import CompletionAdmissionPolicy
 
     with pytest.raises(ValueError, match="positive integer"):
         CompletionAdmissionPolicy(True)
@@ -148,8 +148,8 @@ def test_compact_entry_point_fails_closed(tmp_path, admission_tokenizer, extra):
 
 
 def test_compact_metadata_precision_is_not_silently_lost():
-    from agoge_forger.compact_json import compact_json_line
-    from agoge_forger.split_schema import canonical_json_bytes
+    from agoge_forger.data.compact_json import compact_json_line
+    from agoge_forger.data.split_schema import canonical_json_bytes
 
     raw = (
         b'{ "instruction": "Update fruit", "before":"apple", "after":"pear", '
@@ -183,7 +183,7 @@ def test_over_budget_metadata_precision_still_aborts_batch(tmp_path, admission_t
 
 
 def test_duplicate_context_expansion_is_bounded(monkeypatch):
-    import agoge_forger.compact_completion as compact
+    import agoge_forger.data.compact_completion as compact
 
     original = compact._unique_position
     attempts = []
@@ -232,7 +232,7 @@ def test_control_markers_are_escaped_before_cli_admission(tmp_path, admission_to
 
 @pytest.mark.parametrize("raw", [b"", b"{", b"{} trailing", b"[]", b'{"a":1,"a":2}'])
 def test_compact_json_rejects_invalid_direct_inputs(raw):
-    from agoge_forger.compact_json import compact_json_line
+    from agoge_forger.data.compact_json import compact_json_line
 
     with pytest.raises(ValueError):
         compact_json_line(raw, {})

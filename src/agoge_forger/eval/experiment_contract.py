@@ -17,8 +17,8 @@ from pydantic_core import ErrorDetails
 
 from .._atomic_file import publish_bytes_noreplace, write_fsynced_bytes
 from .._strict_json import decode_json_object
-from ..split_contract import SplitManifest, canonical_json_bytes, sha256_bytes, sha256_file
-from ..split_validation import validate_split_manifest_snapshot
+from ..data.split_contract import SplitManifest, canonical_json_bytes, sha256_bytes, sha256_file
+from ..data.split_validation import validate_split_manifest_snapshot
 from ._artifact_schema import FrozenEvaluationModel, portable_contract_reference
 from ._experiment_contract_v1 import (
     EXPERIMENT_CONTRACT_VERSION,

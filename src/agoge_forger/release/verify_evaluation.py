@@ -9,13 +9,13 @@ from typing import Any
 from pydantic import ValidationError
 
 from .._strict_json import decode_json_object
+from ..data.split_schema import SplitManifest
 from ..eval import ArtifactIndex, ArtifactIndexReference
 from ..eval.contract import (
     PairedEvaluationContract,
     held_out_task_ids,
     logical_task_set_sha256,
 )
-from ..split_schema import SplitManifest
 from .report import BundleFailure
 from .schema import ReproducibilityBundle
 from .verify_errors import json_failure, schema_failure, unknown_schema

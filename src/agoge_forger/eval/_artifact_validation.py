@@ -14,7 +14,7 @@ from typing import TypeGuard
 
 from safetensors import SafetensorError, safe_open
 
-from ..split_contract import sha256_bytes
+from ..data.split_contract import sha256_bytes
 from ._adapter_schema import require_adapter_tensor_schema
 from ._artifact_schema import (
     _ADAPTER_CONFIG_PATH,

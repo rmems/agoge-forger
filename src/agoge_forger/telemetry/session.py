@@ -12,8 +12,8 @@ from typing import Any
 
 from .. import __version__
 from ..config import ExperimentConfig, ProfileWindowConfig, TelemetryConfig
+from ..data.split_schema import sha256_file
 from ..logging import logger
-from ..split_schema import sha256_file
 from .backends import probe_profiler_backends, requested_backend_status
 from .callback import TrainingCorrelationCallback
 from .gpu import gpu_identity

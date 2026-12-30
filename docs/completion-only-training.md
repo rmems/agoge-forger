@@ -67,3 +67,10 @@ downloads or production training.
 
 For offline budget filtering before a new freeze, see
 [completion admission](completion-admission.md).
+
+## Weight shard size
+
+The legacy flat training YAML key `max_shard_size` still loads into
+`runtime.max_shard_size` for compatibility. Training does not use it to size
+checkpoints. To set the maximum shard size for merged weights, pass
+`--max-shard-size` directly to `agoge export-final-model`.

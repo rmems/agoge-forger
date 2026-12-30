@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
+from agoge_forger.data.split_contract import canonical_json_bytes, validate_split_manifest
 from agoge_forger.eval.contract import PairedEvaluationContract, load_evaluation_contract
 from agoge_forger.release.report import format_verification_table
 from agoge_forger.release.verify import verify_reproducibility_bundle
-from agoge_forger.split_contract import canonical_json_bytes, validate_split_manifest
 from tests.reproducibility_bundle_cases import (
     EVAL_CONTRACT_PATH,
     reseal_bundle,
@@ -275,8 +275,8 @@ def test_sharded_merged_artifact_requires_shards(tmp_path):
     (merged / "model.safetensors.index.json").write_bytes(
         canonical_json_bytes({"weight_map": {"weight": "model-00001-of-00001.safetensors"}}) + b"\n"
     )
+    from agoge_forger.data.split_contract import sha256_file
     from agoge_forger.release.schema import BundlePointers, write_reproducibility_bundle
-    from agoge_forger.split_contract import sha256_file
     from tests.evaluation_contract_cases import model_provenance, write_artifact_index
     from tests.reproducibility_bundle_cases import (
         ADAPTER_INDEX_PATH,
@@ -412,7 +412,7 @@ def test_nested_contract_parent_references_pass(tmp_path):
 
 
 def test_split_membership_drift_fails(tmp_path):
-    from agoge_forger.split_contract import sha256_file
+    from agoge_forger.data.split_contract import sha256_file
     from tests.reproducibility_bundle_cases import SPLIT_MANIFEST_PATH
 
     bundle = write_valid_bundle(tmp_path)
@@ -451,7 +451,7 @@ def test_read_only_bundle_still_passes(tmp_path):
 
 
 def _rewrite_adapter_index(bundle) -> None:
-    from agoge_forger.split_contract import sha256_file
+    from agoge_forger.data.split_contract import sha256_file
     from tests.evaluation_contract_cases import model_provenance, write_artifact_index
     from tests.reproducibility_bundle_cases import SPLIT_MANIFEST_PATH
 
