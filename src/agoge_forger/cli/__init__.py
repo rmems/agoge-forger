@@ -8,7 +8,7 @@ from ._app import app
 from . import env  # noqa: F401
 from . import train  # noqa: F401
 from . import export  # noqa: F401
-from . import eval  # noqa: F401
+from . import eval as eval_commands  # noqa: F401
 from . import runs  # noqa: F401
 from . import release  # noqa: F401
 from . import data  # noqa: F401
