@@ -2,13 +2,11 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_artifact_index import (
-    artifact_index_usable,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "artifact_index_usable",
-]
+    artifact_index_usable = legacy.artifact_index_usable
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_artifact_index")

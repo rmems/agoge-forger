@@ -2,13 +2,11 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_lora_config import (
-    load_lora_config,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "load_lora_config",
-]
+    load_lora_config = legacy.load_lora_config
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_lora_config")

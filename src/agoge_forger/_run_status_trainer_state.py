@@ -2,13 +2,11 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_trainer_state import (
-    trainer_state_usable,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "trainer_state_usable",
-]
+    trainer_state_usable = legacy.trainer_state_usable
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_trainer_state")

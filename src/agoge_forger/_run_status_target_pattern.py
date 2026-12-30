@@ -2,15 +2,12 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_target_pattern import (
-    SafeTargetPattern,
-    parse_safe_target_pattern,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "SafeTargetPattern",
-    "parse_safe_target_pattern",
-]
+    SafeTargetPattern = legacy.SafeTargetPattern
+    parse_safe_target_pattern = legacy.parse_safe_target_pattern
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_target_pattern")

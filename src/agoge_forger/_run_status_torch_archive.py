@@ -2,13 +2,11 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_torch_archive import (
-    torch_mapping,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "torch_mapping",
-]
+    torch_mapping = legacy.torch_mapping
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_torch_archive")

@@ -2,15 +2,12 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_base_model import (
-    causal_lm_shapes,
-    local_base_weights_usable,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "causal_lm_shapes",
-    "local_base_weights_usable",
-]
+    causal_lm_shapes = legacy.causal_lm_shapes
+    local_base_weights_usable = legacy.local_base_weights_usable
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_base_model")

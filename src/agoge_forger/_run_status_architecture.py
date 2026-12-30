@@ -2,13 +2,11 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_architecture import (
-    architecture_resources_bounded,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "architecture_resources_bounded",
-]
+    architecture_resources_bounded = legacy.architecture_resources_bounded
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_architecture")

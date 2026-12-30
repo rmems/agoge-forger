@@ -2,15 +2,12 @@
 
 import sys
 from importlib import import_module
+from typing import TYPE_CHECKING
 
-from .checkpoints._run_status_pretrained import (
-    offline_pretrained,
-    tokenizer_usable,
-)
+if TYPE_CHECKING:
+    from .checkpoints import legacy
 
-__all__ = [
-    "offline_pretrained",
-    "tokenizer_usable",
-]
+    offline_pretrained = legacy.offline_pretrained
+    tokenizer_usable = legacy.tokenizer_usable
 
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_pretrained")
