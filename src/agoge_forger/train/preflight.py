@@ -5,13 +5,13 @@ from ..validation.sft import (
     validate_dataset_text_field,
     validate_dataset_text_field_in_source,
 )
+from .core.filesystem import directory_size_bytes
 from .core.preflight import (
     BYTES_PER_GB,
     DiskPathUsage,
     DiskPressureReport,
     check_cuda_available,
     collect_disk_pressure_report,
-    directory_size_bytes,
     estimate_training_risk,
     get_gpu_report,
     warn_on_disk_pressure,

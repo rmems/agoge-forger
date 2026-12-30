@@ -6,6 +6,7 @@ import torch
 
 from ...config import ExperimentConfig
 from ...logging import logger
+from .filesystem import directory_size_bytes, disk_usage_path
 
 BYTES_PER_GB = 1024**3
 
@@ -71,33 +72,6 @@ def estimate_training_risk(config, gpu_report):
             logger.warning("RISK: max_seq_length > 2048 on 16GB VRAM may cause OOM.")
 
 
-def directory_size_bytes(path: str, *, follow_symlinks: bool = True) -> int:
-    """Sum file sizes under a directory tree.
-
-    A non-directory path measures 0 (``os.walk`` yields nothing). Symlinked
-    directories are never descended. Unreadable or vanished files are logged
-    and counted as zero rather than raising, so callers should treat the total
-    as an estimate.
-
-    With ``follow_symlinks=True`` (the default, used by disk preflight) a
-    symlink-to-file counts its target's size; a broken symlink counts 0.
-    Cleanup passes ``follow_symlinks=False`` so a link's own size is counted —
-    ``rmtree`` only unlinks it and does not free the target.
-    """
-    total = 0
-    for root, _, files in os.walk(path):
-        for filename in files:
-            file_path = os.path.join(root, filename)
-            try:
-                if follow_symlinks or not os.path.islink(file_path):
-                    total += os.path.getsize(file_path)
-                else:
-                    total += os.lstat(file_path).st_size
-            except OSError:
-                logger.warning(f"Could not read file size for {file_path}")
-    return total
-
-
 def _disk_path_usage(path: str) -> DiskPathUsage:
     exists = os.path.exists(path)
     size_gb = directory_size_bytes(path) / BYTES_PER_GB if exists else 0.0
@@ -115,11 +89,7 @@ def collect_disk_pressure_report(
             os.path.expanduser("~/.cache/huggingface"),
             run_output,
         ]
-    disk_path = output_root
-    if not os.path.exists(disk_path):
-        parent = os.path.dirname(disk_path) or "."
-        disk_path = parent if os.path.exists(parent) else "."
-    disk = shutil.disk_usage(disk_path)
+    disk = shutil.disk_usage(disk_usage_path(output_root))
     return {
         "output_dir": output_root,
         "free_gb": disk.free / BYTES_PER_GB,
