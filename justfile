@@ -10,8 +10,6 @@
 set shell := ["bash", "-cu"]
 set positional-arguments
 
-# Config used by `train-smoke`; override with `just smoke_config=<path> train-smoke`.
-smoke_config := "configs/minicpm5_canary.yaml"
 # Adapter used by `eval-smoke`; override with `just smoke_adapter=<dir> eval-smoke`.
 smoke_adapter := "adapters/minicpm5_canary"
 
@@ -83,13 +81,12 @@ help *command:
 freeze *args:
     uv run agoge freeze-split "$@"
 
-# --- GPU recipes: need CUDA, model weights, and (for eval) a trained adapter ----
-
-# [CUDA] QLoRA canary training on smoke_config
+# Freeze a local split and run one offline SFT optimizer step on CPU
 train-smoke:
-    uv run agoge train-qlora --config {{ quote(smoke_config) }}
+    HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=1 uv run pytest tests/test_cpu_training_smoke.py -q
 
-# [CUDA] Smoke eval of the canary adapter (run train-smoke first)
+# --- GPU recipes: need CUDA, model weights, and (for eval) a trained adapter ----
+# [CUDA] Smoke eval of an existing GPU-trained canary adapter
 eval-smoke:
     uv run agoge smoke-eval --adapter-path {{ quote(smoke_adapter) }}
 

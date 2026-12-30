@@ -15,14 +15,40 @@ Agoge owns training, evaluation, checkpoints, manifests, and releases. It consum
 
 There are no first-party CUDA, Rust, Julia, JAX, or cloud-infrastructure implementation trees in this repository.
 
-## Quickstart
+## CPU practice and smoke test
 
-Use Python 3.14 (uv can install it automatically if it is not available locally).
+Start with the [completion-only PyTorch exercise](practice/README.md). Its
+standalone CPU setup installs a CPU PyTorch wheel and uses a local token batch.
+The [offline completed-orders SQL walkthrough](https://github.com/rmems/agoge-forger/pull/243)
+traces an example from a prototype through the SFT and evaluation interfaces.
+
+To verify the installed Agoge SFT components offline, use Python 3.14 and the
+locked project environment. The full project lock can install CUDA libraries
+on Linux. The smoke test runs on CPU and uses a randomly initialized tiny model.
 
 ```bash
-uv sync --python 3.14 --frozen --extra dev
+uv sync --python 3.14 --locked --extra dev
+just train-smoke
+```
+
+The smoke test freezes a local fixture using the Agoge CLI, validates the
+training split provenance, checks the completion mask, and verifies one
+optimizer update. It also checks that provenance validation rejects a modified
+split. It needs no downloaded model or credentials.
+
+## RTX 5080 training
+
+Follow the [RTX 5080 training guide](docs/rtx5080_local_training.md) to prepare a
+GPU run. Treat [the MiniCPM5 canary](configs/minicpm5_canary.yaml) as a GPU template.
+It ships with sample rows, an unset revision, and empty LoRA targets. In your
+run config, set `dataset_path` to the frozen train JSONL beside its split
+manifest, pin `revision` to the immutable base-model commit, and fill
+`target_modules` with targets checked against that revision. See the
+[frozen split contract](docs/frozen_split_and_eval_contracts.md).
+
+```bash
 uv run agoge check-torch
-uv run agoge train-qlora --config configs/minicpm5_canary.yaml
+uv run agoge train-qlora --config /path/to/prepared-gpu-canary.yaml
 ```
 
 The canary is `openbmb/MiniCPM5-1B-Base`; the measured flagship is `ibm-granite/granite-4.1-3b-base`. The recorded RM-760 run compares G0 (untouched base) with G1 (base plus one frozen code-repair SFT) on 16 held-out tasks. The three scorers disagree, so read them side by side:
@@ -56,11 +82,12 @@ just setup                 # uv sync --python 3.14 --frozen --extra dev
 just ci                    # the full PR quality gate, in CI order
 just test -k split -q      # extra arguments pass through to pytest
 just help train-qlora      # uv run agoge train-qlora --help
-just train configs/granite_4_1_flagship.yaml --run-id run_001
+just train-smoke            # verify the CPU SFT path offline
+just train /path/to/prepared-gpu-canary.yaml --run-id run_001
 just agoge run-status --help   # any other agoge command
 ```
 
-Recipes marked `[CUDA]` in `just --list` (`train`, `train-lora`, `train-smoke`, `eval`,
+Recipes marked `[CUDA]` in `just --list` (`train`, `train-lora`, `eval`,
 `eval-g0`, `eval-smoke`) need a GPU and model weights. On a GPU host, run the suite as
 `CUDA_VISIBLE_DEVICES= just test` (see `tests/test_consumer_contract.py`). The
 `Makefile` targets still work; each one now calls the `just` recipe of the same name.
@@ -194,6 +221,10 @@ closed with exit `1`. See [Reproducibility bundle schema](docs/contracts/reprodu
 
 ## Validation
 
+To enable the Git pre-commit hooks after syncing the dev extra, run
+`uv run pre-commit install`. The Ruff hook revision matches the Ruff version
+in the dev extra.
+
 ```bash
 uv run ruff check .
 uv run ruff format --check .
@@ -211,7 +242,7 @@ forward/backward/optimizer window and emit joinable markers:
 ```bash
 AGOGE_RUN_ID=run_minicpm5_profile_001 \
 AGOGE_PROFILE_WINDOW=train:1-1 \
-uv run agoge train-qlora --config configs/minicpm5_canary.yaml
+uv run agoge train-qlora --config /path/to/prepared-gpu-canary.yaml
 ```
 
 See [Bounded CUDA profiling windows](docs/cuda_profiling_windows.md).
