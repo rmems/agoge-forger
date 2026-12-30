@@ -104,19 +104,18 @@ class _LoopChecks:
         self.logits = None
         self.updates += 1
 
+    def run(self, optimizer, batch, steps):
+        model = self.model
+        _seed_stale_gradients(model)
+        with (
+            model.register_forward_pre_hook(self.before_forward),
+            model.register_forward_hook(self.after_forward),
+            optimizer.register_step_pre_hook(self.before_step),
+        ):
+            train(model, optimizer, batch, steps=steps)
 
-def _check_loop(model, optimizer, batch, steps, peaks):
-    _seed_stale_gradients(model)
-    checks = _LoopChecks(model, peaks)
-    with (
-        model.register_forward_pre_hook(checks.before_forward),
-        model.register_forward_hook(checks.after_forward),
-        optimizer.register_step_pre_hook(checks.before_step),
-    ):
-        train(model, optimizer, batch, steps=steps)
-
-    if checks.updates != steps:
-        raise AssertionError(f"Expected {steps} optimizer steps, got {checks.updates}")
+        if self.updates != steps:
+            raise AssertionError(f"Expected {steps} optimizer steps, got {self.updates}")
 
 
 def check():
@@ -160,7 +159,7 @@ def check():
             parameter.copy_(old)
     start = before.item()
     for steps in (1, 30):
-        _check_loop(model, optimizer, (inputs, labels), steps, peaks)
+        _LoopChecks(model, peaks).run(optimizer, (inputs, labels), steps)
     end = causal_loss(model(inputs), labels).item()
     torch.testing.assert_close(
         end < start * 0.8, True, msg=f"Expected the loss to fall from {start:.3f}, got {end:.3f}"
