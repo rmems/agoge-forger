@@ -506,7 +506,32 @@ def test_duplicate_canonical_identity_is_rejected_before_materialization(tmp_pat
 
 
 @pytest.mark.parametrize(
-    "module", ["datasets", "split_contract", "mixture_contract", "completion_admission"]
+    "module",
+    [
+        "_mixture_report",
+        "_split_report",
+        "_token_provenance",
+        "compact_completion",
+        "compact_json",
+        "completion_admission",
+        "datasets",
+        "mixture_allocate",
+        "mixture_compose",
+        "mixture_contract",
+        "mixture_identity",
+        "mixture_ledger",
+        "mixture_ledger_schema",
+        "mixture_load",
+        "mixture_result_schema",
+        "mixture_schema",
+        "role_text",
+        "split_contract",
+        "split_loaders",
+        "split_materialize",
+        "split_schema",
+        "split_token_stats",
+        "split_validation",
+    ],
 )
 def test_legacy_data_import_resolves_to_the_same_module(module: str) -> None:
     legacy = import_module(f"agoge_forger.{module}")
