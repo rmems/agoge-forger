@@ -44,10 +44,13 @@ so status uses the same adapter policy as training.
 Before relying on a full continuation, check the chosen directory for readable
 adapter weights and configuration, a `trainer_state.json` whose global step
 matches `N`, and usable `optimizer.pt` and `scheduler.pt` for that step.
-Check the random number generator state too. A single-process Trainer saves
-`rng_state.pth`. For a distributed run, verify `rng_state_<rank>.pth` for
-every rank in the original world size. Missing RNG state can change the next
-updates even when the step counter and optimizer are restored.
+
+Keep the original launch configuration, including the number of processes
+(world size). A single-process Trainer restores RNG state from `rng_state.pth`.
+For a distributed run, verify a usable `rng_state_<rank>.pth` for every rank
+in the resumed launch. Changing the process count can change both data
+partitioning and which RNG files Trainer reads. Treat that as a changed
+experiment even if the step counter and optimizer are restored.
 
 ## Start a new training stage
 
