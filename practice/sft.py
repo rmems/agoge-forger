@@ -13,34 +13,42 @@ PROMPT_LENGTHS = torch.tensor([2, 1])
 EXPECTED_LABELS = torch.tensor([[IGNORE, IGNORE, 3, 4, IGNORE], [IGNORE, 5, 6, IGNORE, IGNORE]])
 
 
-def completion_labels(input_ids, prompt_lengths):
+def completion_labels(input_ids, prompt_lengths) -> torch.Tensor:
     # Mask prompt positions and padding with IGNORE. Keep token IDs elsewhere.
-    raise NotImplementedError("completion_labels")
+    raise NotImplementedError(
+        f"completion_labels: mask inputs of shape {tuple(input_ids.shape)} using prompt "
+        f"lengths {prompt_lengths.tolist()}"
+    )
 
 
-def causal_loss(logits, labels):
+def causal_loss(logits, labels) -> torch.Tensor:
     # Align each position's logits with the next token, then compute cross-entropy.
-    raise NotImplementedError("causal_loss")
+    raise NotImplementedError(
+        f"causal_loss: align logits {tuple(logits.shape)} with labels {tuple(labels.shape)}"
+    )
 
 
-def build_model():
+def build_model() -> nn.Module:
     # Build a token embedding followed by a linear layer over the vocabulary.
     raise NotImplementedError("build_model")
 
 
-def backward(loss):
+def backward(loss) -> None:
     # Compute parameter gradients.
-    raise NotImplementedError("backward")
+    raise NotImplementedError(f"backward: compute gradients for loss {loss.item():.3f}")
 
 
-def update(optimizer):
+def update(optimizer) -> None:
     # Apply the optimizer update.
-    raise NotImplementedError("update")
+    raise NotImplementedError(f"update: step the {type(optimizer).__name__} optimizer")
 
 
-def train(model, optimizer, batch, steps):
+def train(model, optimizer, batch, steps) -> None:
     # Unpack (input_ids, labels), then repeat the training steps.
-    raise NotImplementedError("train")
+    raise NotImplementedError(
+        f"train: run {steps} steps of {type(optimizer).__name__} on "
+        f"{type(model).__name__} with inputs {tuple(batch[0].shape)}"
+    )
 
 
 def check():
