@@ -251,13 +251,14 @@ def test_collect_disk_pressure_report_uses_monitored_paths(tmp_path):
     config = ExperimentConfig(
         model_id="test-model", dataset_path="dataset.jsonl", output_dir=str(tmp_path)
     )
-    report = collect_disk_pressure_report(config, monitored_paths=[str(hot_path)])
+    missing = str(tmp_path / "missing")
+    report = collect_disk_pressure_report(config, monitored_paths=[missing, str(hot_path)])
 
     assert report["output_dir"] == str(tmp_path)
-    assert len(report["paths"]) == 1
-    assert report["paths"][0]["path"] == str(hot_path)
-    assert report["paths"][0]["exists"] is True
-    assert report["paths"][0]["size_gb"] > 0
+    assert report["paths"] == [
+        {"path": missing, "exists": False, "size_gb": 0.0},
+        {"path": str(hot_path), "exists": True, "size_gb": 32 / 1024**3},
+    ]
 
 
 def test_collect_disk_pressure_report_handles_fresh_output_dir(tmp_path):

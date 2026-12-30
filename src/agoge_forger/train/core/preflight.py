@@ -98,6 +98,12 @@ def directory_size_bytes(path: str, *, follow_symlinks: bool = True) -> int:
     return total
 
 
+def _disk_path_usage(path: str) -> DiskPathUsage:
+    exists = os.path.exists(path)
+    size_gb = directory_size_bytes(path) / BYTES_PER_GB if exists else 0.0
+    return {"path": path, "exists": exists, "size_gb": size_gb}
+
+
 def collect_disk_pressure_report(
     config: ExperimentConfig, monitored_paths: list[str] | None = None
 ) -> DiskPressureReport:
@@ -114,21 +120,13 @@ def collect_disk_pressure_report(
         parent = os.path.dirname(disk_path) or "."
         disk_path = parent if os.path.exists(parent) else "."
     disk = shutil.disk_usage(disk_path)
-    report: DiskPressureReport = {
+    return {
         "output_dir": output_root,
         "free_gb": disk.free / BYTES_PER_GB,
         "warning_threshold_gb": config.runtime.disk_free_warning_gb,
         "checkpoint_buffer_gb": config.runtime.checkpoint_disk_buffer_gb,
-        "paths": [],
+        "paths": [_disk_path_usage(path) for path in monitored_paths],
     }
-
-    for path in monitored_paths:
-        entry: DiskPathUsage = {"path": path, "exists": os.path.exists(path), "size_gb": 0.0}
-        if entry["exists"]:
-            entry["size_gb"] = directory_size_bytes(path) / BYTES_PER_GB
-        report["paths"].append(entry)
-
-    return report
 
 
 def warn_on_disk_pressure(
