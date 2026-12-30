@@ -24,9 +24,9 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
   `uv run pytest tests/` fails those 5 tests and passes the rest.
 - Recipes live in the root `justfile` (`just --list`); the Makefile is a thin alias
   that calls `just <target>`. Makefile targets: `setup`, `check` / `check-torch` (prints torch/CUDA/VRAM),
-  `test`, `lint` (ruff check + mypy; not format), `train-smoke` (QLoRA on
-  `configs/minicpm5_canary.yaml`, needs the GPU and model weights), `eval-smoke`
-  (needs `adapters/minicpm5_canary` from `train-smoke`).
+  `test`, `lint` (Ruff check and mypy), `train-smoke` (one offline CPU SFT step),
+  and `eval-smoke` (requires an existing GPU-trained adapter at
+  `adapters/minicpm5_canary` by default).
 - `uv run agoge --help` lists every CLI command (`src/agoge_forger/cli.py`).
 - **Run the gate on Linux (WSL), not native Windows.** On native Windows the TRL
   import fails with a cp1252 decode error unless `PYTHONUTF8=1` is set; even then,
