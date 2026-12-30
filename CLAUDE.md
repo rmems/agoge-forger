@@ -38,8 +38,7 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
 
 - `src/agoge_forger/`: the only package. Entry point is `agoge = agoge_forger.cli:app`
   (Typer); the commands are in `_cli_*.py`.
-  - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`), preflight, checkpoints, resume
-    state, fault harness.
+  - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`) and preflight.
   - `eval/`: smoke eval, G0 and held-out base-vs-SFT generation, scoring, comparison,
     eval bundles and their schemas.
   - `export/`: adapter merge (`merge_adapter.py`) and GGUF notes.
@@ -49,8 +48,8 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
     client, and the torch environment check.
   - `split_*`, `mixture_*`, `consumer_contract.py`: frozen splits, token-budget
     mixtures, and the dataset consumer contract.
-  - `run_status.py`, `_run_status_*.py`, `cleanup_run.py`: run readiness and checkpoint
-    cleanup.
+  - `checkpoints/`: checkpoint discovery, publishing, resume state, fault injection,
+    run readiness, and checkpoint cleanup.
 - `configs/`: shipped trainer YAML (`granite_4_1_flagship.yaml`, `minicpm5_canary.yaml`,
   plus a `.example`). These set `output_dir: "adapters"`.
 - `datasets/`: `README.md` and `samples/tiny_sft.jsonl` only. Real data lives outside

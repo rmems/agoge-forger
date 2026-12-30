@@ -7,8 +7,8 @@ from safetensors import safe_open
 from safetensors.torch import load_file
 from transformers import AutoModelForCausalLM, LlamaConfig
 
-from agoge_forger._run_status_validation import adapter_optimizer_shapes
-from agoge_forger.run_status import build_run_status
+from agoge_forger.checkpoints._run_status_validation import adapter_optimizer_shapes
+from agoge_forger.checkpoints.run_status import build_run_status
 from tests.test_run_status import TINY_LLAMA_CONFIG, _make_run_dir, _safetensors_with_shapes
 from tests.test_run_status_adapters import _lora_shapes_ready, _write_base_weights
 
