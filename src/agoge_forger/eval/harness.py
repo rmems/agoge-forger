@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ..split_contract import SerializerBinding, bind_frozen_split, iter_frozen_records
+from ..data.split_contract import SerializerBinding, bind_frozen_split, iter_frozen_records
 from ..train.completion import completion_boundary
 from .bundle import ArmBundle, EvalBundle, publish_eval_bundle
 from .compare import compare_arms

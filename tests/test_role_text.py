@@ -1,6 +1,6 @@
 import pytest
 
-from agoge_forger.role_text import last_assistant_completion_start_char
+from agoge_forger.data.role_text import last_assistant_completion_start_char
 
 
 def test_last_assistant_offset_skips_earlier_turns() -> None:

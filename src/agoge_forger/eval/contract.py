@@ -14,12 +14,12 @@ from pydantic import Field, field_validator, model_validator
 
 from .._atomic_file import publish_bytes_noreplace, write_fsynced_bytes
 from .._strict_json import decode_json_object
-from ..split_contract import (
+from ..data.split_contract import (
     SplitManifest,
     canonical_json_bytes,
     sha256_bytes,
 )
-from ..split_validation import validate_split_manifest_snapshot
+from ..data.split_validation import validate_split_manifest_snapshot
 from . import _artifact_schema, _artifact_validation
 
 ArtifactIndex = _artifact_schema.ArtifactIndex

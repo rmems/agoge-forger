@@ -9,8 +9,8 @@ from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
 from transformers import GPT2TokenizerFast, PreTrainedTokenizerFast
 
-from agoge_forger import split_loaders, split_token_stats, split_validation
-from agoge_forger.split_contract import (
+from agoge_forger.data import split_loaders, split_token_stats, split_validation
+from agoge_forger.data.split_contract import (
     SerializerBinding,
     SplitMaterializationSpec,
     SplitPolicy,

@@ -3,9 +3,13 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from agoge_forger.mixture_contract import MixtureCompositionSpec, MixturePolicy, MixtureSourceSpec
-from agoge_forger.mixture_ledger_schema import TokenLedger, TokenLedgerRecord
-from agoge_forger.split_contract import (
+from agoge_forger.data.mixture_contract import (
+    MixtureCompositionSpec,
+    MixturePolicy,
+    MixtureSourceSpec,
+)
+from agoge_forger.data.mixture_ledger_schema import TokenLedger, TokenLedgerRecord
+from agoge_forger.data.split_contract import (
     SPLIT_NAMES,
     SplitMaterializationSpec,
     SplitPolicy,
