@@ -1,11 +1,13 @@
 """Compatibility alias for :mod:`agoge_forger.data.completion_admission`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import completion_admission
+from .data import completion_admission as _implementation
+from .data.completion_admission import (
+    CompletionAdmissionPolicy,
+    admit_completions,
+)
 
-if TYPE_CHECKING:
-    from .data.completion_admission import *
+__all__ = ["CompletionAdmissionPolicy", "admit_completions"]
 
-sys.modules[__name__] = completion_admission
+sys.modules[__name__] = _implementation

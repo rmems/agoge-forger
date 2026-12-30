@@ -1,11 +1,14 @@
 """Compatibility alias for :mod:`agoge_forger.data.mixture_identity`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import mixture_identity
+from .data import mixture_identity as _implementation
+from .data.mixture_identity import (
+    reject_reserved_identities,
+    reject_reserved_record,
+    require_lineage_isolation,
+)
 
-if TYPE_CHECKING:
-    from .data.mixture_identity import *
+__all__ = ["reject_reserved_identities", "reject_reserved_record", "require_lineage_isolation"]
 
-sys.modules[__name__] = mixture_identity
+sys.modules[__name__] = _implementation

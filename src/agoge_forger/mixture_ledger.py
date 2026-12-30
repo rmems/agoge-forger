@@ -1,11 +1,22 @@
 """Compatibility alias for :mod:`agoge_forger.data.mixture_ledger`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import mixture_ledger
+from .data import mixture_ledger as _implementation
+from .data.mixture_ledger import (
+    ledger_bytes,
+    load_token_ledger,
+    load_token_statistics,
+    require_ledger_matches_statistics,
+    write_token_ledger,
+)
 
-if TYPE_CHECKING:
-    from .data.mixture_ledger import *
+__all__ = [
+    "ledger_bytes",
+    "load_token_ledger",
+    "load_token_statistics",
+    "require_ledger_matches_statistics",
+    "write_token_ledger",
+]
 
-sys.modules[__name__] = mixture_ledger
+sys.modules[__name__] = _implementation

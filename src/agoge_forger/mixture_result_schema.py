@@ -1,11 +1,24 @@
 """Compatibility alias for :mod:`agoge_forger.data.mixture_result_schema`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import mixture_result_schema
+from .data import mixture_result_schema as _implementation
+from .data.mixture_result_schema import (
+    MixtureArtifact,
+    MixtureExclusion,
+    MixtureLineageAudit,
+    MixtureManifest,
+    MixtureMember,
+    MixtureSourceResult,
+)
 
-if TYPE_CHECKING:
-    from .data.mixture_result_schema import *
+__all__ = [
+    "MixtureArtifact",
+    "MixtureExclusion",
+    "MixtureLineageAudit",
+    "MixtureManifest",
+    "MixtureMember",
+    "MixtureSourceResult",
+]
 
-sys.modules[__name__] = mixture_result_schema
+sys.modules[__name__] = _implementation

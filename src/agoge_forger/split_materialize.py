@@ -1,11 +1,30 @@
 """Compatibility alias for :mod:`agoge_forger.data.split_materialize`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import split_materialize
+from .data import split_materialize as _implementation
+from .data.split_materialize import (
+    LeakageAuditBuilder,
+    SourceRecord,
+    TrainingRepresentationTracker,
+    assign_records,
+    exclusive_write,
+    iter_source_records,
+    leakage_audit,
+    materialize_split,
+    read_source_records,
+)
 
-if TYPE_CHECKING:
-    from .data.split_materialize import *
+__all__ = [
+    "LeakageAuditBuilder",
+    "SourceRecord",
+    "TrainingRepresentationTracker",
+    "assign_records",
+    "exclusive_write",
+    "iter_source_records",
+    "leakage_audit",
+    "materialize_split",
+    "read_source_records",
+]
 
-sys.modules[__name__] = split_materialize
+sys.modules[__name__] = _implementation

@@ -1,11 +1,22 @@
 """Compatibility alias for :mod:`agoge_forger.data.mixture_allocate`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import mixture_allocate
+from .data import mixture_allocate as _implementation
+from .data.mixture_allocate import (
+    MixtureGroup,
+    SelectableRecord,
+    SourceSelection,
+    allocate_token_quotas,
+    select_groups_for_quota,
+)
 
-if TYPE_CHECKING:
-    from .data.mixture_allocate import *
+__all__ = [
+    "MixtureGroup",
+    "SelectableRecord",
+    "SourceSelection",
+    "allocate_token_quotas",
+    "select_groups_for_quota",
+]
 
-sys.modules[__name__] = mixture_allocate
+sys.modules[__name__] = _implementation

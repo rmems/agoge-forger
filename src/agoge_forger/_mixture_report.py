@@ -1,11 +1,13 @@
 """Compatibility alias for :mod:`agoge_forger.data._mixture_report`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import _mixture_report
+from .data import _mixture_report as _implementation
+from .data._mixture_report import (
+    manifest_bytes,
+    render_report,
+)
 
-if TYPE_CHECKING:
-    from .data._mixture_report import *
+__all__ = ["manifest_bytes", "render_report"]
 
-sys.modules[__name__] = _mixture_report
+sys.modules[__name__] = _implementation

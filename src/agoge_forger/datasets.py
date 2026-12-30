@@ -1,11 +1,15 @@
 """Compatibility alias for :mod:`agoge_forger.data.datasets`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import datasets
+from .data import datasets as _implementation
+from .data.datasets import (
+    dataset_stats,
+    iter_normalized_rows,
+    load_jsonl_dataset,
+    normalize_row,
+)
 
-if TYPE_CHECKING:
-    from .data.datasets import *
+__all__ = ["dataset_stats", "iter_normalized_rows", "load_jsonl_dataset", "normalize_row"]
 
-sys.modules[__name__] = datasets
+sys.modules[__name__] = _implementation

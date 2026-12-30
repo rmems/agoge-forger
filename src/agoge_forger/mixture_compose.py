@@ -1,11 +1,12 @@
 """Compatibility alias for :mod:`agoge_forger.data.mixture_compose`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import mixture_compose
+from .data import mixture_compose as _implementation
+from .data.mixture_compose import (
+    compose_mixture,
+)
 
-if TYPE_CHECKING:
-    from .data.mixture_compose import *
+__all__ = ["compose_mixture"]
 
-sys.modules[__name__] = mixture_compose
+sys.modules[__name__] = _implementation

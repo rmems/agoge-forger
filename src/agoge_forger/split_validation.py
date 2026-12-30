@@ -1,11 +1,22 @@
 """Compatibility alias for :mod:`agoge_forger.data.split_validation`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import split_validation
+from .data import split_validation as _implementation
+from .data.split_validation import (
+    load_split_manifest,
+    resolve_split_path,
+    validate_split_manifest,
+    validate_split_manifest_snapshot,
+    verified_split_snapshot,
+)
 
-if TYPE_CHECKING:
-    from .data.split_validation import *
+__all__ = [
+    "load_split_manifest",
+    "resolve_split_path",
+    "validate_split_manifest",
+    "validate_split_manifest_snapshot",
+    "verified_split_snapshot",
+]
 
-sys.modules[__name__] = split_validation
+sys.modules[__name__] = _implementation

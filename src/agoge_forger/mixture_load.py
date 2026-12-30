@@ -1,11 +1,22 @@
 """Compatibility alias for :mod:`agoge_forger.data.mixture_load`."""
 
 import sys
-from typing import TYPE_CHECKING
 
-from .data import mixture_load
+from .data import mixture_load as _implementation
+from .data.mixture_load import (
+    LoadedSource,
+    consumed_records,
+    load_source,
+    require_sidecar_identity,
+    require_tokenizer_agreement,
+)
 
-if TYPE_CHECKING:
-    from .data.mixture_load import *
+__all__ = [
+    "LoadedSource",
+    "consumed_records",
+    "load_source",
+    "require_sidecar_identity",
+    "require_tokenizer_agreement",
+]
 
-sys.modules[__name__] = mixture_load
+sys.modules[__name__] = _implementation
