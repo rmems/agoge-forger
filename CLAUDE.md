@@ -38,7 +38,8 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
 
 - `src/agoge_forger/`: the only package. Entry point is `agoge = agoge_forger.cli:app`
   (Typer); the commands are in `_cli_*.py`.
-  - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`) and preflight.
+  - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`), preflight, checkpoints, resume
+    state and fault harness. The latter three have compatibility imports here.
   - `eval/`: smoke eval, G0 and held-out base-vs-SFT generation, scoring, comparison,
     eval bundles and their schemas.
   - `export/`: adapter merge (`merge_adapter.py`) and GGUF notes.
