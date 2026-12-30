@@ -64,29 +64,48 @@ def _require_cleared_gradients(model, forward):
             raise AssertionError(f"Clear gradients before training forward pass {forward}")
 
 
+def _has_gradient(model):
+    return any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
+
+
+class _LoopChecks:
+    def __init__(self, model):
+        self.model = model
+        self.forwards = 0
+        self.updates = 0
+        self.logits = None
+
+    def before_forward(self, module, _inputs):
+        self.forwards += 1
+        _require_cleared_gradients(module, self.forwards)
+
+    def after_forward(self, _module, _inputs, logits):
+        # Only a backward pass through this forward can populate logits.grad.
+        self.logits = logits
+        if logits.requires_grad:
+            logits.retain_grad()
+
+    def before_step(self, _optimizer, _args, _kwargs):
+        if self.logits is None or self.logits.grad is None:
+            raise AssertionError("Run a fresh forward and backward before each optimizer step")
+        if not _has_gradient(self.model):
+            raise AssertionError("Keep the parameter gradients until the optimizer step")
+        self.logits = None
+        self.updates += 1
+
+
 def _check_loop(model, optimizer, batch, steps):
     _seed_stale_gradients(model)
-    forwards = updates = 0
-
-    def check_gradients(module, _inputs):
-        nonlocal forwards
-        forwards += 1
-        _require_cleared_gradients(module, forwards)
-
-    def count_step(_optimizer, _args, _kwargs):
-        nonlocal updates
-        updates += 1
-
+    checks = _LoopChecks(model)
     with (
-        model.register_forward_pre_hook(check_gradients),
-        optimizer.register_step_post_hook(count_step),
+        model.register_forward_pre_hook(checks.before_forward),
+        model.register_forward_hook(checks.after_forward),
+        optimizer.register_step_pre_hook(checks.before_step),
     ):
         train(model, optimizer, batch, steps=steps)
 
-    if updates != steps:
-        raise AssertionError(f"Expected {steps} optimizer steps, got {updates}")
-    if forwards < steps:
-        raise AssertionError("Call model(inputs) for each training step")
+    if checks.updates != steps:
+        raise AssertionError(f"Expected {steps} optimizer steps, got {checks.updates}")
 
 
 def check():
@@ -116,8 +135,7 @@ def check():
 
     before = causal_loss(model(inputs), labels)
     backward(before)
-    has_gradient = any(p.grad is not None and p.grad.abs().sum() > 0 for p in model.parameters())
-    torch.testing.assert_close(has_gradient, True, msg="Expected a nonzero gradient")
+    torch.testing.assert_close(_has_gradient(model), True, msg="Expected a nonzero gradient")
     snapshot = [p.detach().clone() for p in model.parameters()]
     update(optimizer)
     changed = any(
