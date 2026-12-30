@@ -5,14 +5,15 @@ from __future__ import annotations
 import json
 import logging
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Annotated, Any, NoReturn
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NoReturn
 
 import typer
 
-from .._report_formats import CleanupFormat, RunStatusFormat
 from ..logging import logger
 from ..path_safety import resolve_existing_path
 from ._app import CLI_PATH_ERRORS, app, exit_on_error
+
+RunFormat = Literal["json", "table"]
 
 if TYPE_CHECKING:
     from ..cleanup_run import CleanupOptions
@@ -47,11 +48,11 @@ def _resolve_optional_merged_dir(merged_dir: str | None) -> str | None:
     return str(resolved)
 
 
-def _emit_run_status(report: dict[str, Any], output_format: RunStatusFormat) -> None:
+def _emit_run_status(report: dict[str, Any], output_format: RunFormat) -> None:
     # stdout, not the logger: the JSON report is meant to be piped into jq.
     from ..run_status import format_run_status_table
 
-    if output_format == RunStatusFormat.table:
+    if output_format == "table":
         typer.echo(format_run_status_table(report))
         return
     typer.echo(json.dumps(report, indent=2))
@@ -63,9 +64,7 @@ def run_status(
     merged_dir: str | None = typer.Option(
         None, "--merged-dir", help="Merged model directory (defaults to merged/<run_name>)"
     ),
-    output_format: Annotated[
-        RunStatusFormat, typer.Option("--format", help="Report format")
-    ] = RunStatusFormat.json,
+    output_format: Annotated[RunFormat, typer.Option("--format", help="Report format")] = "json",
     allow_unsafe_serialization: bool = typer.Option(
         False, help="Accept legacy .bin adapter artifacts"
     ),
@@ -114,12 +113,12 @@ def _quiet_logger(quiet: bool):
         logger.setLevel(previous)
 
 
-def _emit_cleanup(report: dict[str, Any], output_format: CleanupFormat) -> None:
+def _emit_cleanup(report: dict[str, Any], output_format: RunFormat) -> None:
     # Same split as run-status: the machine-readable payload goes to stdout so
     # it can be piped, while the operator account goes through the logger.
     from ..cleanup_run import format_cleanup_table
 
-    if output_format == CleanupFormat.table:
+    if output_format == "table":
         typer.echo(format_cleanup_table(report))
         return
     typer.echo(json.dumps(report, indent=2))
@@ -159,10 +158,10 @@ def _run_cleanup(run_dir: str, options: CleanupOptions, *, dry_run: bool) -> dic
     return execute_cleanup(plan)
 
 
-def _finish_cleanup(report: dict[str, Any], output_format: CleanupFormat) -> None:
+def _finish_cleanup(report: dict[str, Any], output_format: RunFormat) -> None:
     from ..cleanup_run import log_cleanup
 
-    if output_format is not CleanupFormat.json:
+    if output_format != "json":
         log_cleanup(report)
     _emit_cleanup(report, output_format)
     if report["failed"]:
@@ -178,9 +177,7 @@ def cleanup_run(
     merged_dir: str | None = typer.Option(
         None, "--merged-dir", help="Merged model directory (defaults to merged/<run_name>)"
     ),
-    output_format: Annotated[
-        CleanupFormat, typer.Option("--format", help="Report format")
-    ] = CleanupFormat.table,
+    output_format: Annotated[RunFormat, typer.Option("--format", help="Report format")] = "table",
     allow_unsafe_serialization: bool = typer.Option(
         False, help="Accept legacy .bin adapter artifacts"
     ),
@@ -189,7 +186,7 @@ def cleanup_run(
 
     from ..cleanup_run import CleanupOptions
 
-    quiet = output_format == CleanupFormat.json
+    quiet = output_format == "json"
     try:
         with _quiet_logger(quiet):
             report = _run_cleanup(

@@ -18,10 +18,10 @@ import os
 import re
 import shutil
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from ._report_formats import CleanupFormat  # noqa: F401
 from .artifacts.producer_provenance import producer_provenance_from_adapter
 from .artifacts.safetensors_io import sha256_file, write_artifact_index
 from .logging import logger
@@ -44,6 +44,13 @@ _ARTIFACT_INDEX_NAME = "artifact_index.json"
 # `incomplete_checkpoint_reason`, is used only to choose which checkpoints are
 # safe to *keep*.
 _CANDIDATE_RE: re.Pattern[str] = CHECKPOINT_RE
+
+
+class CleanupFormat(str, Enum):
+    """Supported `agoge cleanup-run --format` renderings."""
+
+    json = "json"
+    table = "table"
 
 
 def _candidate_dirs(run_dir: Path) -> list[Path]:
