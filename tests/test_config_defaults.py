@@ -3,7 +3,6 @@ from pathlib import Path
 from agoge_forger.config import ExperimentConfig, load_config
 
 
-
 def test_flat_yaml_uses_typed_defaults(tmp_path):
     dataset = tmp_path / "sample.jsonl"
     dataset.write_text('{"text": "example"}\n', encoding="utf-8")
