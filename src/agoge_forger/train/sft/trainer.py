@@ -9,7 +9,7 @@ from typing import Any
 import torch
 from trl import SFTConfig, SFTTrainer
 
-from ...datasets import load_jsonl_dataset
+from ...data.datasets import load_jsonl_dataset
 from ...logging import logger
 from ...models.adapters import prepare_peft_model as _prepare_peft_model
 from ...models.load import load_base_model

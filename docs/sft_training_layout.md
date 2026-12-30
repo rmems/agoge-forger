@@ -19,10 +19,12 @@ builds the TRL trainer, resolves the resume checkpoint and publishes the result.
 Use the original run configuration and point `resume_checkpoint_path` at a
 valid checkpoint, or set `resume_from_latest_checkpoint` to select a valid
 checkpoint from the run directory. SFT hands the selected checkpoint to TRL.
-For an equivalent resume, check `agoge run-status adapters/<run_name>` and
-confirm that the selected checkpoint is resume-ready. Checkpoint selection can
-accept adapter weights and trainer metadata even when optimizer or scheduler
-state is missing. If latest checkpoint selection finds none, SFT starts fresh.
+Checkpoint selection can accept adapter weights and trainer metadata even when
+optimizer or scheduler state is missing. For latest-checkpoint resume, run
+`agoge run-status <run_dir> --format table` and verify the selected path and
+`resume_ready`. If latest checkpoint selection finds none, SFT starts fresh.
+For an explicit checkpoint, verify that `optimizer.pt` and `scheduler.pt`
+are present and usable at that path before relying on full state restoration.
 
 ## Start a new training stage
 

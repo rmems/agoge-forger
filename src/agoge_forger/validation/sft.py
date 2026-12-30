@@ -1,4 +1,4 @@
-from ..datasets import iter_normalized_rows
+from ..data.datasets import iter_normalized_rows
 from ..logging import logger
 from ..train.sft.completion import require_text_only_completion
 

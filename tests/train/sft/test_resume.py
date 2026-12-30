@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 import torch
+from transformers import TrainerCallback
 
 from agoge_forger.train.sft.trainer import _build_sft_trainer
 from datasets import Dataset
@@ -33,7 +34,15 @@ def test_resume_preserves_completion_loss_and_optimizer(config, model, tokenizer
     reference.train()
     checkpoint = tmp_path / "reference" / "checkpoint-1"
     assert (checkpoint / "optimizer.pt").is_file()
+    resumed_steps = []
+
+    class RecordResumedSteps(TrainerCallback):
+        def on_step_begin(self, args, state, control, **kwargs):
+            resumed_steps.append(state.global_step)
+
+    resumed.add_callback(RecordResumedSteps())
     resumed.train(resume_from_checkpoint=str(checkpoint))
+    assert resumed_steps == [1, 2]
 
     def losses(trainer):
         return [row["loss"] for row in trainer.state.log_history if "loss" in row]
