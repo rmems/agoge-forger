@@ -2,19 +2,9 @@
 
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from .artifacts.producer_provenance import producer_provenance_from_adapter
-from .artifacts.safetensors_io import assert_no_unsafe_weight_bins
-from .eval.smoke_eval import run_smoke_eval
-from .export.merge_adapter import export_final_model as _export_final_model
-from .export.merge_adapter import merge_adapter as _merge_adapter
-from .logging import logger
-from .path_safety import resolve_existing_path, resolve_output_directory
-from .train.checkpoints import (
-    infer_base_model_from_adapter,
-    is_adapter_artifact,
-    resolve_export_source,
-)
+from ..logging import logger
+from ..path_safety import resolve_existing_path, resolve_output_directory
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
 
 _TRUST_REMOTE_CODE_HELP = "Trust remote code from the model repo"
 
@@ -28,6 +18,11 @@ def smoke_eval(
     ),
 ):
     """Run a smoke evaluation on an adapter."""
+
+    from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins
+    from ..eval.smoke_eval import run_smoke_eval
+    from ..train.checkpoints import infer_base_model_from_adapter
+
     safe_adapter_path = resolve_existing_path(adapter_path, must_be_dir=True)
     # Enforce the safetensors-only policy on the adapter path the same
     # way resume/export do, so PeftModel.from_pretrained cannot be
@@ -64,6 +59,12 @@ def merge_adapter(
     ),
 ):
     """Merge PEFT adapter into base model."""
+
+    from ..artifacts.producer_provenance import producer_provenance_from_adapter
+    from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins
+    from ..export.merge_adapter import merge_adapter as _merge_adapter
+    from ..train.checkpoints import is_adapter_artifact
+
     safe_adapter_path = str(resolve_existing_path(adapter_path, must_be_dir=True))
     # Enforce the safetensors-only policy before PeftModel.from_pretrained,
     # mirroring smoke_eval and resolve_export_source so every adapter entry
@@ -108,6 +109,9 @@ def _run_export(**kwargs) -> None:
     is refused outright under Transformers 5 — and those rejections are operator
     input errors, not crashes.
     """
+
+    from ..export.merge_adapter import export_final_model as _export_final_model
+
     try:
         _export_final_model(**kwargs)
     except CLI_PATH_ERRORS as e:
@@ -144,6 +148,10 @@ def export_final_model(
     trust_remote_code: bool = typer.Option(False, help=_TRUST_REMOTE_CODE_HELP),
 ):
     """Export one final merged model from the latest valid checkpoint or adapter."""
+
+    from ..artifacts.producer_provenance import producer_provenance_from_adapter
+    from ..train.checkpoints import resolve_export_source
+
     safe_out_dir = str(resolve_output_directory(out_dir))
     # Selecting the source and reading its sealed provenance both happen before a
     # single weight is loaded, and both fail on ordinary operator mistakes: a run

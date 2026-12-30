@@ -3,22 +3,22 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated, NoReturn
+from typing import TYPE_CHECKING, Annotated, NoReturn
 
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from ._cli_runs import _quiet_logger
-from .path_safety import resolve_existing_path
-from .release.report import (
-    BundleVerificationReport,
-    BundleVerifyFormat,
-    format_verification_table,
-)
-from .release.verify import verify_reproducibility_bundle
+from .._report_formats import BundleVerifyFormat
+from ..path_safety import resolve_existing_path
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
+from .runs import _quiet_logger
+
+if TYPE_CHECKING:
+    from ..release.report import BundleVerificationReport
 
 
 def _emit_verification(report: BundleVerificationReport, output_format: BundleVerifyFormat) -> None:
+    from ..release.report import format_verification_table
+
     if output_format == BundleVerifyFormat.table:
         typer.echo(format_verification_table(report))
         return
@@ -40,6 +40,8 @@ def verify_bundle(
     ] = BundleVerifyFormat.json,
 ):
     """Verify a reproducibility bundle offline without loading model weights."""
+
+    from ..release.verify import verify_reproducibility_bundle
 
     quiet = output_format == BundleVerifyFormat.json
     try:

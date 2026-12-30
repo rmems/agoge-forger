@@ -14,10 +14,10 @@ never disagree with what training and export actually do.
 from __future__ import annotations
 
 import unicodedata
-from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from ._report_formats import RunStatusFormat  # noqa: F401
 from ._run_status_trainer_state import trainer_state_usable as _trainer_state_usable
 from ._run_status_validation import (
     adapter_config_usable as _adapter_config_usable,
@@ -57,13 +57,6 @@ _ADAPTER_CONFIG_ERRORS = (
     AttributeError,
     RecursionError,
 )
-
-
-class RunStatusFormat(str, Enum):
-    """Supported `agoge run-status --format` renderings."""
-
-    json = "json"
-    table = "table"
 
 
 def find_merged_model_dir(run_dir: Path, merged_dir: str | None = None) -> Path | None:

@@ -1,33 +1,21 @@
 """Held-out paired evaluation command."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypedDict
+from typing import TYPE_CHECKING, Annotated, Any, Literal, TypedDict
 
 import typer
-from transformers import AutoTokenizer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from ._token_provenance import TokenizerBinding, attach_pinned_tokenizer_revision
-from .eval.contract import (
-    ArtifactIndexReference,
-    DecodingContract,
-    EvaluationArm,
-    held_out_task_ids,
-    logical_task_set_sha256,
-)
-from .eval.harness import G0BaseEvalSpec, HeldOutEvalRuntime, run_g0_base_eval, run_held_out_eval
-from .eval.rescore import rescore_paired_bundle
-from .eval.score import (
-    OBJECTIVE_SCORING_VERSION,
-    SUPPORTED_SCORING_VERSIONS,
-    require_supported_scoring_version,
-)
-from .eval.serializers import code_repair_prompt
-from .logging import logger
-from .path_safety import resolve_absent_output_directory, resolve_existing_path
-from .split_contract import SerializerBinding, sha256_file
-from .split_validation import validate_split_manifest_snapshot
+from .._scoring_versions import OBJECTIVE_SCORING_VERSION, SUPPORTED_SCORING_VERSIONS
+from ..logging import logger
+from ..path_safety import resolve_absent_output_directory, resolve_existing_path
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
+
+if TYPE_CHECKING:
+    from ..eval.contract import DecodingContract, EvaluationArm
+    from ..eval.harness import HeldOutEvalRuntime
 
 TruncationPolicy = Literal["reject", "mark_unsupported", "left", "right"]
 _TRUST_REMOTE_CODE_HELP = "Trust remote code from the model repo"
@@ -108,6 +96,10 @@ def _load_pinned_tokenizer(
     tokenizer_id: str, tokenizer_revision: str, trust_remote_code: bool
 ) -> Any:
     # noinspection PyNoneFunctionAssignment
+    from transformers import AutoTokenizer
+
+    from .._token_provenance import attach_pinned_tokenizer_revision
+
     tokenizer = AutoTokenizer.from_pretrained(  # nosec B615 - revision is pinned below.
         tokenizer_id,
         trust_remote_code=trust_remote_code,
@@ -118,6 +110,11 @@ def _load_pinned_tokenizer(
 
 
 def _arm_common(inputs: _HeldOutArmInputs, tokenizer: Any, task_digest: str) -> _ArmCommon:
+    from .._token_provenance import TokenizerBinding
+    from ..eval.contract import DecodingContract
+    from ..eval.serializers import code_repair_prompt
+    from ..split_contract import SerializerBinding
+
     tokenizer_binding = TokenizerBinding(implementation=tokenizer)
     serializer = SerializerBinding(implementation=code_repair_prompt)
     return {
@@ -161,6 +158,8 @@ def _arm_inputs(
 
 
 def _eval_runtime(options: _ModelEvalOptions, tokenizer: Any) -> HeldOutEvalRuntime:
+    from ..eval.harness import HeldOutEvalRuntime
+
     return HeldOutEvalRuntime(
         tokenizer=tokenizer,
         trust_remote_code=options.trust_remote_code,
@@ -169,6 +168,9 @@ def _eval_runtime(options: _ModelEvalOptions, tokenizer: Any) -> HeldOutEvalRunt
 
 
 def _base_arm(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, _ArmCommon, Any]:
+    from ..eval.contract import EvaluationArm, held_out_task_ids, logical_task_set_sha256
+    from ..split_validation import validate_split_manifest_snapshot
+
     manifest = validate_split_manifest_snapshot(
         inputs.manifest_path, inputs.manifest_path.read_bytes()
     )
@@ -186,6 +188,9 @@ def _base_arm(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, _ArmCommon, Any
 
 
 def _evaluation_arms(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, EvaluationArm, Any]:
+    from ..eval.contract import ArtifactIndexReference, EvaluationArm
+    from ..split_contract import sha256_file
+
     base, common, tokenizer = _base_arm(inputs)
     index_path = inputs.artifact_root / "artifact_index.json"
     if not index_path.is_file():
@@ -211,6 +216,9 @@ def _g0_base_arm(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, Any]:
 
 
 def _run_held_out_eval_command(request: _HeldOutEvalRequest) -> None:
+    from ..eval.harness import run_held_out_eval
+    from ..eval.score import require_supported_scoring_version
+
     try:
         require_supported_scoring_version(request.options.scoring_version)  # before any model work
         manifest_path = resolve_existing_path(request.split_manifest, must_be_file=True)
@@ -231,6 +239,9 @@ def _run_held_out_eval_command(request: _HeldOutEvalRequest) -> None:
 
 
 def _run_g0_held_out_eval_command(request: _G0HeldOutEvalRequest) -> None:
+    from ..eval.harness import G0BaseEvalSpec, run_g0_base_eval
+    from ..eval.score import require_supported_scoring_version
+
     try:
         require_supported_scoring_version(request.options.scoring_version)  # before any model work
         manifest_path = resolve_existing_path(request.split_manifest, must_be_file=True)
@@ -369,6 +380,10 @@ def rescore_held_out(
     ] = None,
 ):
     """Re-score committed generations post hoc; never regenerates or edits the bundle."""
+
+    from ..eval.rescore import rescore_paired_bundle
+    from ..eval.score import require_supported_scoring_version
+
     try:
         require_supported_scoring_version(scoring_version)
         bundle = resolve_existing_path(bundle_dir, must_be_dir=True)

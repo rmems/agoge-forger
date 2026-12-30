@@ -1,16 +1,10 @@
-"""The shared Typer application and the CLI's common failure boundary.
-
-`cli.py` stayed a single 661-line file holding sixteen unrelated commands until
-it breached the file-size gate. The commands now live in `_cli_*` siblings
-grouped by responsibility, and they all decorate this one `app`, so the console
-entry point and every command name are unchanged.
-"""
+"""Shared Typer application and command error handling."""
 
 from typing import NoReturn
 
 import typer
 
-from .logging import logger
+from ..logging import logger
 
 app = typer.Typer(help="Agoge Forger CLI")
 

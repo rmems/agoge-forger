@@ -4,10 +4,9 @@ from typing import Annotated
 
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from .compact_completion import CompletionFormat
-from .completion_admission import CompletionAdmissionPolicy, admit_completions
-from .logging import logger
+from ..compact_completion import CompletionFormat
+from ..logging import logger
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
 
 
 @app.command("admit-completions")
@@ -21,6 +20,9 @@ def admit_completions_command(
     ] = CompletionFormat.FROZEN_TEXT,
 ):
     """Filter completion rows before freezing, without truncation or model loading."""
+
+    from ..completion_admission import CompletionAdmissionPolicy, admit_completions
+
     try:
         report = admit_completions(
             source,

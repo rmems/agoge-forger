@@ -1,28 +1,21 @@
 """Run-lifecycle commands: report readiness, then reclaim disk."""
 
+from __future__ import annotations
+
 import json
 import logging
 from contextlib import contextmanager
-from typing import Annotated, Any, NoReturn
+from typing import TYPE_CHECKING, Annotated, Any, NoReturn
 
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from .cleanup_run import (
-    CleanupFormat,
-    CleanupOptions,
-    execute_cleanup,
-    format_cleanup_table,
-    log_cleanup,
-    plan_cleanup,
-)
-from .logging import logger
-from .path_safety import resolve_existing_path
-from .run_status import (
-    RunStatusFormat,
-    build_run_status,
-    format_run_status_table,
-)
+from .._report_formats import CleanupFormat, RunStatusFormat
+from ..logging import logger
+from ..path_safety import resolve_existing_path
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
+
+if TYPE_CHECKING:
+    from ..cleanup_run import CleanupOptions
 
 
 def _resolve_run_status_run_dir(run_dir: str) -> str:
@@ -56,6 +49,8 @@ def _resolve_optional_merged_dir(merged_dir: str | None) -> str | None:
 
 def _emit_run_status(report: dict[str, Any], output_format: RunStatusFormat) -> None:
     # stdout, not the logger: the JSON report is meant to be piped into jq.
+    from ..run_status import format_run_status_table
+
     if output_format == RunStatusFormat.table:
         typer.echo(format_run_status_table(report))
         return
@@ -76,6 +71,9 @@ def run_status(
     ),
 ):
     """Report resume/export readiness for a training run directory."""
+
+    from ..run_status import build_run_status
+
     # Validate first so bad paths still exit 1, then pass the original
     # argument so build_run_status can keep the logical adapters/<run>
     # path for conventional merged/<run_name> discovery.
@@ -119,6 +117,8 @@ def _quiet_logger(quiet: bool):
 def _emit_cleanup(report: dict[str, Any], output_format: CleanupFormat) -> None:
     # Same split as run-status: the machine-readable payload goes to stdout so
     # it can be piped, while the operator account goes through the logger.
+    from ..cleanup_run import format_cleanup_table
+
     if output_format == CleanupFormat.table:
         typer.echo(format_cleanup_table(report))
         return
@@ -150,6 +150,8 @@ def _run_cleanup(run_dir: str, options: CleanupOptions, *, dry_run: bool) -> dic
     # Resolve here so a missing path is the same error in both formats,
     # but do not go through exit_on_error until after the quiet scope:
     # that helper logs via RichHandler on stdout and would break JSON.
+    from ..cleanup_run import execute_cleanup, plan_cleanup
+
     resolve_existing_path(run_dir, must_be_dir=True)
     plan = plan_cleanup(run_dir, options)
     if dry_run:
@@ -158,6 +160,8 @@ def _run_cleanup(run_dir: str, options: CleanupOptions, *, dry_run: bool) -> dic
 
 
 def _finish_cleanup(report: dict[str, Any], output_format: CleanupFormat) -> None:
+    from ..cleanup_run import log_cleanup
+
     if output_format is not CleanupFormat.json:
         log_cleanup(report)
     _emit_cleanup(report, output_format)
@@ -182,6 +186,9 @@ def cleanup_run(
     ),
 ):
     """Remove checkpoint directories from a run that has already been exported."""
+
+    from ..cleanup_run import CleanupOptions
+
     quiet = output_format == CleanupFormat.json
     try:
         with _quiet_logger(quiet):
