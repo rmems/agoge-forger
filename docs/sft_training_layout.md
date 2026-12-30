@@ -16,26 +16,38 @@ builds the TRL trainer, resolves the resume checkpoint and publishes the result.
 
 ## Resume an interrupted run
 
-Use the original run configuration and point `resume_checkpoint_path` at a
-valid checkpoint, or set `resume_from_latest_checkpoint` to select a valid
-checkpoint from the run directory. SFT hands the selected checkpoint to TRL.
-A checkpoint with readable adapter weights and trainer metadata can still
-lack the state needed for an equivalent continuation.
+Keep the original run configuration, frozen data and model revision. To
+inspect the newest candidate, run `agoge run-status <run_dir> --format table`.
+The default excludes legacy `.bin` adapters. For a trusted run that already
+sets `allow_unsafe_serialization: true` in the flat YAML
+(`config.runtime.allow_unsafe_serialization`), add `--allow-unsafe-serialization`
+so status uses the same adapter policy as training.
 
-- For latest-checkpoint resume, run `agoge run-status <run_dir> --format table`.
-  Match the run's serialization setting so both commands select the same
-  checkpoint. The default excludes legacy `.bin` adapters. For a trusted run
-  that already sets `allow_unsafe_serialization: true` in the flat YAML
-  (`config.runtime.allow_unsafe_serialization`), add `--allow-unsafe-serialization`.
-  Confirm that `resume_ready` is `yes` and that `resume_checkpoint_path` is
-  the checkpoint you intend to use. If selection finds none, SFT starts fresh.
-- For an explicit path, check that directory directly. The status command
-  reports on the latest valid checkpoint, which may be a different one.
-  Verify that `optimizer.pt`, `scheduler.pt` and the random number generator
-  state are usable at the selected step. A single-process Trainer saves
-  `rng_state.pth`. A distributed Trainer saves `rng_state_<rank>.pth` for
-  each process. Missing RNG state can change the next updates even when the
-  step counter and optimizer are restored.
+- **Latest checkpoint.** With `resume_from_latest_checkpoint: true` and no
+  explicit path, training quarantines incomplete checkpoints before selecting
+  the latest remaining one. Status is read-only. Its `resume_checkpoint_path`
+  can still name a checkpoint with malformed `trainer_state.json` that
+  training will quarantine. If none remain, training starts fresh.
+- **Readiness.** For a supported single-process CUDA run, look for
+  `resume_ready: yes` at the intended step. A failed readiness check does
+  not guarantee automatic fallback. For example, missing optimizer state
+  can prevent a full continuation without disqualifying the adapter.
+  Status cannot certify CPU-only or distributed RNG state. A distributed
+  checkpoint with just per-rank RNG files reports `no` even if all ranks
+  saved successfully. Use the manual checks below for those runs.
+- **Explicit checkpoint.** If the newest candidate is incomplete, verify
+  an older `checkpoint-N` directory directly. Set `resume_checkpoint_path`
+  to that directory and `resume_from_latest_checkpoint: false`. An explicit
+  path takes precedence and bypasses latest selection. The status command
+  still inspects the newest candidate.
+
+Before relying on a full continuation, check the chosen directory for readable
+adapter weights and configuration, a `trainer_state.json` whose global step
+matches `N`, and usable `optimizer.pt` and `scheduler.pt` for that step.
+Check the random number generator state too. A single-process Trainer saves
+`rng_state.pth`. For a distributed run, verify `rng_state_<rank>.pth` for
+every rank in the original world size. Missing RNG state can change the next
+updates even when the step counter and optimizer are restored.
 
 ## Start a new training stage
 
