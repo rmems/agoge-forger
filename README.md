@@ -25,7 +25,7 @@ There are no first-party CUDA, Rust, Julia, JAX, or cloud-infrastructure impleme
 
 Start with the [completion-only PyTorch exercise](practice/README.md). Its
 standalone CPU setup installs a CPU PyTorch wheel and uses a local token batch.
-The [offline completed-orders SQL walkthrough](https://github.com/rmems/agoge-forger/pull/243)
+The [offline completed-orders SQL walkthrough](docs/completed-orders-lesson.md)
 traces an example from a prototype through the SFT and evaluation interfaces.
 
 Run the offline SFT smoke test on **Linux** with Python 3.14. The `freeze-split`
