@@ -6,7 +6,9 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .._report_formats import BundleVerifyFormat  # noqa: F401
+from .. import _report_formats
+
+BundleVerifyFormat = _report_formats.BundleVerifyFormat
 
 VERIFICATION_REPORT_VERSION: Literal["agoge.bundle-verification.v1"] = (
     "agoge.bundle-verification.v1"

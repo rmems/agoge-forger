@@ -12,8 +12,8 @@ from ..path_safety import resolve_absent_output_directory, resolve_existing_path
 from ._app import CLI_PATH_ERRORS, app, exit_on_error
 
 if TYPE_CHECKING:
-    from ..mixture_contract import MixtureManifest
-    from ..split_contract import SplitManifest, SplitMaterializationSpec
+    from ..data.mixture_contract import MixtureManifest
+    from ..data.split_contract import SplitManifest, SplitMaterializationSpec
 
 
 @app.command()
@@ -27,7 +27,7 @@ def dataset_stats(
 ):
     """Get dataset token statistics."""
 
-    from ..datasets import dataset_stats as _dataset_stats
+    from ..data.datasets import dataset_stats as _dataset_stats
 
     safe_path = str(resolve_existing_path(path, must_be_file=True))
     _dataset_stats(safe_path, model_id, trust_remote_code=trust_remote_code, revision=revision)
@@ -71,7 +71,7 @@ def freeze_split(
 ):
     """Materialize an immutable three-way SFT split from a pinned local source."""
 
-    from ..split_contract import materialize_split
+    from ..data.split_contract import materialize_split
 
     try:
         safe_source = resolve_existing_path(source, must_be_file=True)
@@ -100,7 +100,7 @@ def freeze_split(
 
 
 def _freeze_split_spec(options: _FreezeSplitOptions) -> SplitMaterializationSpec:
-    from ..split_contract import CanonicalIdentityPolicy, SplitMaterializationSpec, SplitPolicy
+    from ..data.split_contract import CanonicalIdentityPolicy, SplitMaterializationSpec, SplitPolicy
 
     return SplitMaterializationSpec(
         source_repository=options.source_repository,
@@ -126,7 +126,7 @@ def _freeze_split_spec(options: _FreezeSplitOptions) -> SplitMaterializationSpec
 
 
 def _log_freeze_split(manifest: SplitManifest, output_dir: str) -> None:
-    from ..split_contract import SPLIT_NAMES
+    from ..data.split_contract import SPLIT_NAMES
 
     logger.info(
         "source: %s@%s:%s",
@@ -147,7 +147,7 @@ def compose_mixture_command(
 ):
     """Compose frozen splits under an exact accepted-token budget."""
 
-    from ..mixture_contract import compose_mixture, load_mixture_spec
+    from ..data.mixture_contract import compose_mixture, load_mixture_spec
 
     try:
         spec_path = resolve_existing_path(spec, must_be_file=True)

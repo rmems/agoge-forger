@@ -97,7 +97,7 @@ def _load_pinned_tokenizer(
 ) -> Any:
     from transformers import AutoTokenizer
 
-    from .._token_provenance import attach_pinned_tokenizer_revision
+    from ..data.token_provenance import attach_pinned_tokenizer_revision
 
     # noinspection PyNoneFunctionAssignment
     tokenizer = AutoTokenizer.from_pretrained(  # nosec B615 - revision is pinned below.
@@ -110,10 +110,10 @@ def _load_pinned_tokenizer(
 
 
 def _arm_common(inputs: _HeldOutArmInputs, tokenizer: Any, task_digest: str) -> _ArmCommon:
-    from .._token_provenance import TokenizerBinding
+    from ..data.split_contract import SerializerBinding
+    from ..data.token_provenance import TokenizerBinding
     from ..eval.contract import DecodingContract
     from ..eval.serializers import code_repair_prompt
-    from ..split_contract import SerializerBinding
 
     tokenizer_binding = TokenizerBinding(implementation=tokenizer)
     serializer = SerializerBinding(implementation=code_repair_prompt)
@@ -168,8 +168,8 @@ def _eval_runtime(options: _ModelEvalOptions, tokenizer: Any) -> HeldOutEvalRunt
 
 
 def _base_arm(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, _ArmCommon, Any]:
+    from ..data.split_validation import validate_split_manifest_snapshot
     from ..eval.contract import EvaluationArm, held_out_task_ids, logical_task_set_sha256
-    from ..split_validation import validate_split_manifest_snapshot
 
     manifest = validate_split_manifest_snapshot(
         inputs.manifest_path, inputs.manifest_path.read_bytes()
@@ -188,8 +188,8 @@ def _base_arm(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, _ArmCommon, Any
 
 
 def _evaluation_arms(inputs: _HeldOutArmInputs) -> tuple[EvaluationArm, EvaluationArm, Any]:
+    from ..data.split_contract import sha256_file
     from ..eval.contract import ArtifactIndexReference, EvaluationArm
-    from ..split_contract import sha256_file
 
     base, common, tokenizer = _base_arm(inputs)
     index_path = inputs.artifact_root / "artifact_index.json"

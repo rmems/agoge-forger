@@ -232,7 +232,8 @@ def test_inspect_model_reports_loaded_parameter_count_and_module_types(runner, m
         "agoge_forger.models.inspect.load_base_model", lambda *args, **kwargs: (model, None)
     )
 
-    result = runner.invoke(app, ["inspect-model", "--model-id", "local-tiny-model"])
+    with caplog.at_level("INFO", logger="agoge"):
+        result = runner.invoke(app, ["inspect-model", "--model-id", "local-tiny-model"])
 
     _assert_clean_exit(result, 0)
     assert "Architecture: ['TinyModel']" in caplog.text
