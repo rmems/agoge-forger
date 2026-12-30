@@ -69,14 +69,18 @@ def _has_gradient(model):
 
 
 class _LoopChecks:
-    def __init__(self, model, peaks):
+    def __init__(self, model, batch, peaks):
         self.model = model
+        self.batch = batch
+        self.inputs = batch[0].clone()
         self.targets = peaks.gt(0)
         self.forwards = 0
         self.updates = 0
         self.logits = None
 
-    def before_forward(self, module, _inputs):
+    def before_forward(self, module, args, kwargs):
+        inputs = args[0] if args else next(iter(kwargs.values()), None)
+        torch.testing.assert_close(inputs, self.inputs, msg="Pass the batch input IDs to the model")
         self.forwards += 1
         _require_cleared_gradients(module, self.forwards)
 
@@ -88,12 +92,20 @@ class _LoopChecks:
 
     def check_supervision(self):
         gradient = self.logits.grad
-        if gradient[~self.targets.any(dim=-1)].ne(0).any():
+        ignored = ~self.targets.any(dim=-1)
+        if gradient[ignored].ne(0).any():
             raise AssertionError("Use the masked labels from the batch, including IGNORE")
-        # A target's gradient reaches zero when its probability rounds to one.
-        expected_negative = self.targets & (self.logits.detach().softmax(dim=-1) < 1)
-        if not torch.equal(gradient.lt(0), expected_negative):
-            raise AssertionError("Check which next tokens the training loss targets")
+        # For cross-entropy, the gradient is probability minus the one-hot target.
+        expected = self.logits.detach().softmax(dim=-1)
+        expected[ignored] = 0
+        expected[self.targets] -= 1
+        if torch.allclose(gradient, expected, atol=1e-6):
+            return  # Summed loss
+        torch.testing.assert_close(
+            gradient,
+            expected / self.targets.sum(),
+            msg="Compute cross-entropy on raw logits with the masked next-token targets",
+        )
 
     def before_step(self, _optimizer, _args, _kwargs):
         if self.logits is None or self.logits.grad is None:
@@ -104,15 +116,15 @@ class _LoopChecks:
         self.logits = None
         self.updates += 1
 
-    def run(self, optimizer, batch, steps):
+    def run(self, optimizer, steps):
         model = self.model
         _seed_stale_gradients(model)
         with (
-            model.register_forward_pre_hook(self.before_forward),
+            model.register_forward_pre_hook(self.before_forward, with_kwargs=True),
             model.register_forward_hook(self.after_forward),
             optimizer.register_step_pre_hook(self.before_step),
         ):
-            train(model, optimizer, batch, steps=steps)
+            train(model, optimizer, self.batch, steps=steps)
 
         if self.updates != steps:
             raise AssertionError(f"Expected {steps} optimizer steps, got {self.updates}")
@@ -159,7 +171,7 @@ def check():
             parameter.copy_(old)
     start = before.item()
     for steps in (1, 30):
-        _LoopChecks(model, peaks).run(optimizer, (inputs, labels), steps)
+        _LoopChecks(model, (inputs, labels), peaks).run(optimizer, steps)
     end = causal_loss(model(inputs), labels).item()
     torch.testing.assert_close(
         end < start * 0.8, True, msg=f"Expected the loss to fall from {start:.3f}, got {end:.3f}"
