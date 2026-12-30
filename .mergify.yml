@@ -21,7 +21,20 @@ queue_rules:
       - check-success=CodeFactor
       - check-success=@codefactor-io/CodeFactor
       - check-success=@github-actions/qodana
-      - check-success=@github-actions/Qodana for Python
+      # A read-only token can prevent publication of the separate report.
+      # The owner must verify the artifact on that head (docs/merge-queue.md).
+      - or:
+          - check-success=@github-actions/Qodana for Python
+          - and:
+              - or:
+                  - from-fork
+                  - author=dependabot[bot]
+              - check-pending!=@github-actions/Qodana for Python
+              - check-failure!=@github-actions/Qodana for Python
+              - check-neutral!=@github-actions/Qodana for Python
+              - check-skipped!=@github-actions/Qodana for Python
+              - check-stale!=@github-actions/Qodana for Python
+              - check-success=agoge-forger/qodana-report-reviewed
       - check-success=@codacy-production/Codacy Static Code Analysis
       - check-success=@codescene-access/CodeScene Code Health Review (main)
       - 'check-success=@aikido-pr-checks/Aikido Security: check code'
