@@ -319,7 +319,7 @@ def test_disk_pressure_log_text_and_thresholds(tmp_path, monkeypatch, caplog, ca
     config.runtime.disk_free_warning_gb = 2.75
     config.runtime.checkpoint_disk_buffer_gb = 1.5
     monkeypatch.setattr(
-        "agoge_forger.train.preflight.shutil.disk_usage",
+        "agoge_forger.train.core.preflight.shutil.disk_usage",
         lambda _: SimpleNamespace(free=case.free_bytes),
     )
 

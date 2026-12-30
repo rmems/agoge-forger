@@ -1,5 +1,5 @@
 from ..artifacts.producer_provenance import producer_provenance_from_config
-from .trainer import run_training
+from .sft.trainer import run_training
 
 
 def train_qlora(config):
