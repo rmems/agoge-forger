@@ -6,6 +6,14 @@ label and verify that GitHub protections route changes to `main` through the
 queue. GitHub protection changes require separate owner authorization. Keep
 Test Engine in collection-only mode with automatic retries and quarantine off.
 
+[AWS ends support for Amazon Q on GitHub](https://docs.aws.amazon.com/en_en/amazonq/latest/qdeveloper-ug/amazon-q-for-github.html)
+on January 30, 2027. Before activation, verify an owner-approved replacement
+on a fresh PR head. Record its check name, app slug and completed review, then
+update both queue stages and this guide together. Until that change lands,
+a missing Amazon Q result blocks the queue. Do not waive it at retirement.
+
+## Qualify a pull request
+
 1. Record the pull request head and current `main` SHAs. Update the branch and
    wait for any stack predecessors or other dependencies.
 2. Verify the [required checks](../.mergify.yml) on that head, including
