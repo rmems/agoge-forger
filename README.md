@@ -138,10 +138,28 @@ Use `agoge merge-adapter` for an explicit adapter and its pinned base, or
 verification. GGUF conversion is a separate manual step.
 
 Check that llama.cpp implements the model's forward pass before running its
-`convert_hf_to_gguf.py` on the merged directory. Unsupported architectures,
-especially custom hybrids or state-space variants, can fail conversion or
-produce a file that the runtime cannot load. Verify the result with llama.cpp
-before distributing it.
+`convert_hf_to_gguf.py` on the merged directory. Replace `RUN_NAME` with your
+exported run's name and set `--outfile` explicitly.
+
+```bash
+mkdir -p gguf
+python /path/to/llama.cpp/convert_hf_to_gguf.py merged/RUN_NAME --outfile gguf/RUN_NAME.gguf
+```
+
+Keep all conversion output outside `merged/RUN_NAME`. An extra file inside the
+merged directory makes its inventory differ from `artifact_index.json` and
+causes artifact verification to fail. Unsupported architectures, especially
+custom hybrids or state-space variants, can fail conversion or produce a file
+that the runtime cannot load. Verify the result with llama.cpp before
+distributing it.
+
+## Chat completions migration
+
+Agoge removed `agoge_forger.providers` and its exports `ChatCompletionsClient`,
+`ChatCompletionsConfig`, and `InferenceResult`. For external chat completions,
+use a standalone OpenAI-compatible client in your application. Configure that
+client with your endpoint's base URL and model, and update callers to read the
+client's response format.
 
 ## Reclaim run disk
 
