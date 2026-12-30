@@ -2,6 +2,12 @@
 
 Agoge Forger is a Python/PyTorch-first post-training research platform for reproducible SFT, evaluation, checkpoints, experiment manifests, and Hugging Face model releases. It is designed for local RTX 5080 development with Transformers, TRL, PEFT, and bitsandbytes.
 
+To follow a supervised run, start with the [SFT training loop](src/agoge_forger/train/sft/trainer.py)
+and the [guide to masks, checkpoints and run manifests](docs/sft_training_layout.md).
+Keep historical scoring and report reproduction on the existing `eval/` commands
+until [Peira](https://github.com/rmems/peira) matches their results and CLI behavior.
+Use Peira for independent benchmarks.
+
 ## Repository boundaries
 
 Agoge owns training, evaluation, checkpoints, manifests, and releases. It consumes versioned inputs rather than duplicating other repositories:
