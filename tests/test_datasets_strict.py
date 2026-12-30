@@ -17,6 +17,12 @@ def test_invalid_dataset_row_fails():
         normalize_row({"unknown": "format"}, index=4)
 
 
+@pytest.mark.parametrize("message", [{"role": "invalid"}, {"content": 123}])
+def test_missing_message_keys_fail_before_value_checks(message):
+    with pytest.raises(ValueError, match=r"Line 5: messages must contain 'role' and 'content'\."):
+        normalize_row({"messages": [message]}, index=5)
+
+
 def test_non_string_message_content_fails():
     with pytest.raises(ValueError, match=r"Line 1: messages\[1\]\.content must be a string\."):
         normalize_row({"messages": [{"role": "user", "content": 123}]}, index=1)

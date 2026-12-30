@@ -14,12 +14,16 @@ from .split_schema import sha256_file
 _MESSAGE_ROLES = ("user", "assistant", "system", "tool")
 
 
-def _validate_message(m, index, msg_i):
+def _validate_message_shape(m, index, msg_i):
     if not isinstance(m, dict):
         # Schema errors stay ValueError (1-indexed line) like other normalize_row paths.
         raise ValueError(f"Line {index}: messages[{msg_i}] must be an object.")  # noqa: TRY004
     if not {"role", "content"} <= m.keys():
         raise ValueError(f"Line {index}: messages must contain 'role' and 'content'.")
+
+
+def _validate_message(m, index, msg_i):
+    _validate_message_shape(m, index, msg_i)
     if m["role"] not in _MESSAGE_ROLES:
         raise ValueError(f"Line {index}: invalid role '{m['role']}'.")
     if not isinstance(m["content"], str):
