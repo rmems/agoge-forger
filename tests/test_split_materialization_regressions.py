@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from agoge_forger import split_materialize, split_validation
-from agoge_forger.datasets import normalize_row
-from agoge_forger.split_contract import (
+from agoge_forger.data import split_materialize, split_validation
+from agoge_forger.data.datasets import normalize_row
+from agoge_forger.data.split_contract import (
     SPLIT_NAMES,
     CanonicalIdentityPolicy,
     SourceFile,
@@ -19,7 +19,7 @@ from agoge_forger.split_contract import (
     iter_frozen_records,
     validate_split_manifest,
 )
-from agoge_forger.split_materialize import iter_source_records, materialize_split
+from agoge_forger.data.split_materialize import iter_source_records, materialize_split
 
 REVISION = "0123456789abcdef0123456789abcdef01234567"
 SOURCE_PATH = "datasets/curated/sft.jsonl"

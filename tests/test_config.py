@@ -1,3 +1,5 @@
+import pytest
+
 from agoge_forger.config import ExperimentConfig, load_config
 
 
@@ -15,6 +17,29 @@ def test_load_granite_flagship_template():
     assert isinstance(config, ExperimentConfig)
     assert config.model_id == "ibm-granite/granite-4.1-3b-base"
     assert config.trust_remote_code is False
+
+
+@pytest.mark.parametrize(
+    ("yaml_text", "error"),
+    [
+        ("null\n", "expected a YAML mapping, got NoneType"),
+        ("", "expected a YAML mapping, got NoneType"),
+        ("- model_id\n", "expected a YAML mapping, got list"),
+        ("test-model\n", "expected a YAML mapping, got str"),
+        ("model_id: test-model\n", "missing required key 'dataset_path'"),
+        ("dataset_path: data.jsonl\n", "missing required key 'model_id'"),
+        ("{}\n", "missing required key 'dataset_path'"),
+    ],
+    ids=["null", "empty", "list", "scalar", "no-dataset", "no-model", "empty-mapping"],
+)
+def test_load_config_rejects_invalid_yaml_structure(tmp_path, yaml_text, error):
+    config_path = tmp_path / "invalid.yaml"
+    config_path.write_text(yaml_text, encoding="utf-8")
+
+    with pytest.raises(ValueError) as exc_info:
+        load_config(str(config_path))
+
+    assert str(exc_info.value) == f"Invalid config file '{config_path}': {error}"
 
 
 def test_revision_is_optional_and_defaults_to_none(tmp_path):

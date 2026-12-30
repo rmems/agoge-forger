@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from .._atomic_directory import rename_noreplace
-from ..split_contract import canonical_json_bytes, sha256_bytes
+from ..data.split_contract import canonical_json_bytes, sha256_bytes
 from .bundle import _comparison_payload
 from .compare import compare_arms
 from .score import (

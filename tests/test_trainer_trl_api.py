@@ -26,7 +26,7 @@ from transformers.utils import is_torch_bf16_gpu_available
 from trl import SFTConfig
 
 from agoge_forger.config import ExperimentConfig, load_config
-from agoge_forger.train.trainer import _build_sft_trainer, _build_training_args
+from agoge_forger.train.sft.trainer import _build_sft_trainer, _build_training_args
 from datasets import Dataset, disable_progress_bars, enable_progress_bars
 
 # Deliberately not "text": proves the configured field name is what reaches TRL.

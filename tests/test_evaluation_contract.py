@@ -4,6 +4,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from agoge_forger.data.split_contract import (
+    canonical_json_bytes,
+    sha256_file,
+)
 from agoge_forger.eval import contract as contract_module
 from agoge_forger.eval.contract import (
     DecodingContract,
@@ -12,10 +16,6 @@ from agoge_forger.eval.contract import (
     held_out_task_ids,
     logical_task_set_sha256,
     validate_evaluation_contract,
-)
-from agoge_forger.split_contract import (
-    canonical_json_bytes,
-    sha256_file,
 )
 from tests.evaluation_contract_cases import (
     build_contract,

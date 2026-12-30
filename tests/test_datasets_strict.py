@@ -1,6 +1,6 @@
 import pytest
 
-from agoge_forger.datasets import load_jsonl_dataset, normalize_row
+from agoge_forger.data.datasets import load_jsonl_dataset, normalize_row
 
 
 def test_invalid_dataset_row_fails():
@@ -15,6 +15,12 @@ def test_invalid_dataset_row_fails():
 
     with pytest.raises(ValueError, match="Line 4: Unknown format"):
         normalize_row({"unknown": "format"}, index=4)
+
+
+@pytest.mark.parametrize("message", [{"role": "invalid"}, {"content": 123}])
+def test_missing_message_keys_fail_before_value_checks(message):
+    with pytest.raises(ValueError, match=r"Line 5: messages must contain 'role' and 'content'\."):
+        normalize_row({"messages": [message]}, index=5)
 
 
 def test_non_string_message_content_fails():
@@ -126,7 +132,7 @@ def test_load_jsonl_unchanged_file_loads_consistently(tmp_path, isolated_hf_cach
 def test_load_jsonl_fails_closed_when_file_changes_after_hashing(
     tmp_path, isolated_hf_cache, monkeypatch
 ):
-    import agoge_forger.datasets as datasets_module
+    import agoge_forger.data.datasets as datasets_module
 
     path = tmp_path / "train.jsonl"
     path.write_text('{"text": "original"}\n')
@@ -150,7 +156,7 @@ def test_load_jsonl_cache_hit_fails_closed_when_file_changes_after_hashing(
     tmp_path, isolated_hf_cache, monkeypatch
 ):
     """A cached digest skips the generator, so the loader must re-check the file itself."""
-    import agoge_forger.datasets as datasets_module
+    import agoge_forger.data.datasets as datasets_module
 
     path = tmp_path / "train.jsonl"
     path.write_text('{"text": "original"}\n')
@@ -180,7 +186,7 @@ def test_jsonl_readers_decode_utf8_regardless_of_locale(tmp_path):
     path.write_bytes('{"text": "café ✓"}\n'.encode())
     script = (
         "import sys\n"
-        "from agoge_forger.datasets import iter_normalized_rows\n"
+        "from agoge_forger.data.datasets import iter_normalized_rows\n"
         "rows = [row['text'] for _, row in iter_normalized_rows(sys.argv[1])]\n"
         "assert rows == ['caf\\u00e9 \\u2713'], rows\n"
     )

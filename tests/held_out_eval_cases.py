@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
+from agoge_forger.data.split_contract import SerializerBinding
 from agoge_forger.eval.score import OBJECTIVE_SCORING_VERSION, GenerationRecord
 from agoge_forger.eval.serializers import code_repair_prompt
-from agoge_forger.split_contract import SerializerBinding
 from tests.evaluation_contract_cases import evaluation_case
 
 

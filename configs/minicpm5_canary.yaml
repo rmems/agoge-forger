@@ -1,4 +1,5 @@
-# Compatibility canary; pin revision and architecture-specific targets before a run.
+# GPU template. Replace sample data with a frozen train split, pin the base revision,
+# and configure architecture-specific LoRA targets before running.
 model_id: "openbmb/MiniCPM5-1B-Base"
 trust_remote_code: false
 dataset_path: "../datasets/samples/tiny_sft.jsonl"

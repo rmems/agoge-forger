@@ -6,14 +6,14 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-from agoge_forger.eval.contract import held_out_task_ids, logical_task_set_sha256
-from agoge_forger.release.verify import verify_reproducibility_bundle
-from agoge_forger.split_contract import (
+from agoge_forger.data.split_contract import (
     SplitManifest,
     canonical_json_bytes,
     sha256_bytes,
     sha256_file,
 )
+from agoge_forger.eval.contract import held_out_task_ids, logical_task_set_sha256
+from agoge_forger.release.verify import verify_reproducibility_bundle
 from tests.reproducibility_bundle_cases import (
     EVAL_CONTRACT_PATH,
     SPLIT_MANIFEST_PATH,

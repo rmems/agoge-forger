@@ -7,6 +7,7 @@ import pytest
 
 from agoge_forger.config import ExperimentConfig, QuantizationConfig, TrainingConfig
 from agoge_forger.datasets import load_jsonl_dataset
+from agoge_forger.train.core.filesystem import disk_usage_path
 from agoge_forger.train.preflight import (
     BYTES_PER_GB,
     collect_disk_pressure_report,
@@ -251,13 +252,23 @@ def test_collect_disk_pressure_report_uses_monitored_paths(tmp_path):
     config = ExperimentConfig(
         model_id="test-model", dataset_path="dataset.jsonl", output_dir=str(tmp_path)
     )
-    report = collect_disk_pressure_report(config, monitored_paths=[str(hot_path)])
+    missing = str(tmp_path / "missing")
+    report = collect_disk_pressure_report(config, monitored_paths=[missing, str(hot_path)])
 
     assert report["output_dir"] == str(tmp_path)
-    assert len(report["paths"]) == 1
-    assert report["paths"][0]["path"] == str(hot_path)
-    assert report["paths"][0]["exists"] is True
-    assert report["paths"][0]["size_gb"] > 0
+    assert report["paths"] == [
+        {"path": missing, "exists": False, "size_gb": 0.0},
+        {"path": str(hot_path), "exists": True, "size_gb": 32 / 1024**3},
+    ]
+
+
+def test_disk_usage_path_tracks_output_creation(tmp_path):
+    output = tmp_path / "runs" / "adapter"
+    assert disk_usage_path(str(output)) == "."
+    output.parent.mkdir()
+    assert disk_usage_path(str(output)) == str(output.parent)
+    output.mkdir()
+    assert disk_usage_path(str(output)) == str(output)
 
 
 def test_collect_disk_pressure_report_handles_fresh_output_dir(tmp_path):
@@ -319,7 +330,7 @@ def test_disk_pressure_log_text_and_thresholds(tmp_path, monkeypatch, caplog, ca
     config.runtime.disk_free_warning_gb = 2.75
     config.runtime.checkpoint_disk_buffer_gb = 1.5
     monkeypatch.setattr(
-        "agoge_forger.train.preflight.shutil.disk_usage",
+        "agoge_forger.train.core.preflight.shutil.disk_usage",
         lambda _: SimpleNamespace(free=case.free_bytes),
     )
 

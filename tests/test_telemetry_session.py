@@ -95,12 +95,12 @@ def test_run_training_emits_failure_marker(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     config = ExperimentConfig(model_id="org/model", dataset_path=str(dataset), run_name="failrun")
     monkeypatch.setattr(
-        "agoge_forger.train.trainer.check_cuda_available",
+        "agoge_forger.train.sft.trainer.check_cuda_available",
         lambda required=True: (_ for _ in ()).throw(
             RuntimeError("CUDA is required but not available.")
         ),
     )
-    from agoge_forger.train.trainer import run_training
+    from agoge_forger.train.sft.trainer import run_training
 
     with pytest.raises(RuntimeError):
         run_training(config, producer_provenance=object())

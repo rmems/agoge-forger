@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
@@ -75,7 +76,13 @@ class LoraConfigModel(BaseModel):
 class RuntimeConfig(BaseModel):
     save_safetensors: bool = True
     allow_unsafe_serialization: bool = False
-    max_shard_size: str = "4GB"
+    max_shard_size: str = Field(
+        default="4GB",
+        description=(
+            "Legacy training config field. Training does not use it. "
+            "Set agoge export-final-model --max-shard-size to control merged export shards."
+        ),
+    )
     disk_free_warning_gb: float = 20.0
     checkpoint_disk_buffer_gb: float = 8.0
 
@@ -117,20 +124,28 @@ class ExperimentConfig(BaseModel):
         return normalize_revision(value)
 
 
+def _validate_config_mapping(data: object, yaml_path: str) -> dict[object, Any]:
+    error_prefix = f"Invalid config file '{yaml_path}':"
+    match data:
+        case {"quantization": _}:
+            raise ValueError(
+                f"{error_prefix} remove the 'quantization' section and use "
+                "top-level YAML keys: load_in_4bit, bnb_4bit_quant_type, bnb_4bit_compute_dtype, "
+                "bnb_4bit_use_double_quant."
+            )
+        case dict():
+            for key in ("dataset_path", "model_id"):
+                if key not in data:
+                    raise ValueError(f"{error_prefix} missing required key '{key}'")
+            return data
+        case _:
+            raise ValueError(f"{error_prefix} expected a YAML mapping, got {type(data).__name__}")
+
+
 def load_config(yaml_path: str) -> ExperimentConfig:
     config_path = resolve_existing_path(yaml_path, must_be_file=True)
     with config_path.open("r") as f:
-        data = yaml.safe_load(f)
-
-    # Validate loaded YAML structure
-    if data is None or not isinstance(data, dict):
-        raise ValueError(
-            f"Invalid config file '{yaml_path}': expected a YAML mapping, got {type(data).__name__}"
-        )
-    if "dataset_path" not in data:
-        raise ValueError(f"Invalid config file '{yaml_path}': missing required key 'dataset_path'")
-    if "model_id" not in data:
-        raise ValueError(f"Invalid config file '{yaml_path}': missing required key 'model_id'")
+        data = _validate_config_mapping(yaml.safe_load(f), yaml_path)
 
     # Resolve relative `dataset_path` entries against the directory of
     # the config file itself, not the current working directory, so
@@ -140,54 +155,22 @@ def load_config(yaml_path: str) -> ExperimentConfig:
         raw_dataset_path = (config_path.parent / raw_dataset_path).resolve()
     dataset_path = str(resolve_existing_path(str(raw_dataset_path), must_be_file=True))
 
-    # Flattened parsing to match yaml structure
-    return ExperimentConfig(
-        model_id=data["model_id"],
-        revision=data.get("revision"),
-        trust_remote_code=data.get("trust_remote_code", False),
+    # Typed models supply defaults for keys absent from the flat YAML.
+    # Explicit nulls still go through validation.
+    experiment = _flat_fields(ExperimentConfig, data)
+    experiment.update(
         dataset_path=dataset_path,
-        dataset_text_field=data.get("dataset_text_field", "text"),
-        output_dir=data.get("output_dir", "adapters"),
-        run_name=data.get("run_name", "run"),
-        quantization=QuantizationConfig(
-            load_in_4bit=data.get("load_in_4bit", True),
-            bnb_4bit_quant_type=data.get("bnb_4bit_quant_type", "nf4"),
-            bnb_4bit_compute_dtype=data.get("bnb_4bit_compute_dtype", "bfloat16"),
-            bnb_4bit_use_double_quant=data.get("bnb_4bit_use_double_quant", True),
-        ),
-        training=TrainingConfig(
-            completion_only_loss=data.get("completion_only_loss", False),
-            max_seq_length=data.get("max_seq_length", 2048),
-            batch_size=data.get("batch_size", 1),
-            gradient_accumulation_steps=data.get("gradient_accumulation_steps", 8),
-            gradient_checkpointing=data.get("gradient_checkpointing", True),
-            learning_rate=data.get("learning_rate", 0.0002),
-            num_train_epochs=data.get("num_train_epochs", 1),
-            bf16=data.get("bf16", True),
-            seed=data.get("seed", 42),
-            save_steps=data.get("save_steps", 50),
-            save_total_limit=data.get("save_total_limit", 2),
-            resume_from_latest_checkpoint=data.get("resume_from_latest_checkpoint", False),
-            resume_checkpoint_path=data.get("resume_checkpoint_path"),
-            loss_type=data.get("loss_type", "nll"),
-            activation_offloading=data.get("activation_offloading", False),
-        ),
-        lora=LoraConfigModel(
-            lora_r=data.get("lora_r", 16),
-            lora_alpha=data.get("lora_alpha", 32),
-            lora_dropout=data.get("lora_dropout", 0.05),
-            target_modules=data.get("target_modules", ["q_proj", "v_proj"]),
-            target_modules_mode=data.get("target_modules_mode", "auto_common"),
-        ),
-        runtime=RuntimeConfig(
-            save_safetensors=data.get("save_safetensors", True),
-            allow_unsafe_serialization=data.get("allow_unsafe_serialization", False),
-            max_shard_size=data.get("max_shard_size", "4GB"),
-            disk_free_warning_gb=data.get("disk_free_warning_gb", 20.0),
-            checkpoint_disk_buffer_gb=data.get("checkpoint_disk_buffer_gb", 8.0),
-        ),
+        quantization=QuantizationConfig.model_validate(_flat_fields(QuantizationConfig, data)),
+        training=TrainingConfig.model_validate(_flat_fields(TrainingConfig, data)),
+        lora=LoraConfigModel.model_validate(_flat_fields(LoraConfigModel, data)),
+        runtime=RuntimeConfig.model_validate(_flat_fields(RuntimeConfig, data)),
         telemetry=_load_telemetry(data),
     )
+    return ExperimentConfig.model_validate(experiment)
+
+
+def _flat_fields(model: type[BaseModel], data: dict) -> dict[str, object]:
+    return {name: data[name] for name in model.model_fields if name in data}
 
 
 def _load_telemetry(data: dict) -> TelemetryConfig:

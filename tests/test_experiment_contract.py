@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from agoge_forger.data.split_contract import SerializerBinding
 from agoge_forger.eval.experiment_contract import (
     ExperimentContract,
     SplitPolicyPin,
@@ -17,7 +18,6 @@ from agoge_forger.eval.score import OBJECTIVE_SCORING_VERSION
 from agoge_forger.eval.serializers import (
     code_repair_prompt,
 )
-from agoge_forger.split_contract import SerializerBinding
 from tests.evaluation_contract_cases import MODEL_REPOSITORY, MODEL_REVISION, frozen_manifest
 from tests.held_out_eval_cases import canary_evaluation_case, scripted_generator
 

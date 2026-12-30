@@ -9,8 +9,8 @@ from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
 from transformers import PreTrainedTokenizerFast
 
+from agoge_forger.data.split_contract import SerializerBinding, TokenizerBinding
 from agoge_forger.eval.serializers import code_repair_prompt
-from agoge_forger.split_contract import SerializerBinding, TokenizerBinding
 
 TOKENIZER_ID = "example/tokenizer"
 TOKENIZER_REVISION = "a" * 40

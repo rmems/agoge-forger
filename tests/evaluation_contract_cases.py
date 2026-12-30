@@ -3,6 +3,13 @@
 import json
 from pathlib import Path
 
+from agoge_forger.data.split_contract import (
+    SplitMaterializationSpec,
+    SplitPolicy,
+    canonical_json_bytes,
+    materialize_split,
+    sha256_file,
+)
 from agoge_forger.eval.contract import (
     ArtifactIndexReference,
     DecodingContract,
@@ -10,13 +17,6 @@ from agoge_forger.eval.contract import (
     build_evaluation_contract,
     held_out_task_ids,
     logical_task_set_sha256,
-)
-from agoge_forger.split_contract import (
-    SplitMaterializationSpec,
-    SplitPolicy,
-    canonical_json_bytes,
-    materialize_split,
-    sha256_file,
 )
 from tests.peft_adapter_fixtures import write_complete_adapter_model
 
