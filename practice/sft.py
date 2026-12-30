@@ -38,8 +38,8 @@ def update(optimizer):
     raise NotImplementedError("update")
 
 
-def train(model, optimizer, input_ids, labels, steps):
-    # TODO: Repeat zero-grad, forward, loss, backward and update for each step.
+def train(model, optimizer, batch, steps):
+    # TODO: Unpack (input_ids, labels), then repeat the training steps.
     raise NotImplementedError("train")
 
 
@@ -69,7 +69,7 @@ def check():
     assert any(not torch.equal(p, old) for p, old in zip(model.parameters(), snapshot, strict=True))
 
     start = causal_loss(model(inputs), labels).item()
-    train(model, optimizer, inputs, labels, steps=30)
+    train(model, optimizer, (inputs, labels), steps=30)
     end = causal_loss(model(inputs), labels).item()
     assert end < start * 0.8, f"Expected the loss to fall from {start:.3f}, got {end:.3f}"
     print(f"All checks passed (loss {start:.3f} → {end:.3f})")
