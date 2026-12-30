@@ -18,9 +18,11 @@ from agoge_forger.config import ExperimentConfig
 from agoge_forger.eval import ArtifactProducerProvenance, verified_adapter_source
 from agoge_forger.eval.contract import ArtifactValidationContext, require_artifact_index
 from agoge_forger.split_contract import sha256_file
-from agoge_forger.train.core.finalization import TrainingFinalization, finalize_training_run
 from agoge_forger.train.lora import train_lora
 from agoge_forger.train.qlora import train_qlora
+
+# isort: split
+from agoge_forger.train.core.finalization import TrainingFinalization, finalize_training_run
 from tests.evaluation_contract_cases import frozen_manifest, model_provenance
 from tests.peft_adapter_fixtures import write_complete_adapter_model
 
