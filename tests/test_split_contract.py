@@ -1,10 +1,11 @@
 import json
+from importlib import import_module
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from agoge_forger.split_contract import (
+from agoge_forger.data.split_contract import (
     SPLIT_NAMES,
     FrozenSplitBinding,
     SerializerBinding,
@@ -112,7 +113,7 @@ def test_frozen_dataset_cache_identity_changes_with_manifest_and_split_digests(
         captured.append(gen_kwargs)
         return list(generate(**gen_kwargs))
 
-    monkeypatch.setattr("agoge_forger.split_loaders.Dataset.from_generator", from_generator)
+    monkeypatch.setattr("agoge_forger.data.split_loaders.Dataset.from_generator", from_generator)
     load_frozen_dataset(first / "split_manifest.json", "train")
 
     source.write_bytes(
@@ -148,7 +149,7 @@ def test_frozen_training_dataset_projects_away_heterogeneous_metadata(tmp_path, 
     def from_generator(generate, *, gen_kwargs):
         return list(generate(**gen_kwargs))
 
-    monkeypatch.setattr("agoge_forger.split_loaders.Dataset.from_generator", from_generator)
+    monkeypatch.setattr("agoge_forger.data.split_loaders.Dataset.from_generator", from_generator)
 
     dataset = load_frozen_dataset(output / "split_manifest.json", "train")
 
@@ -502,3 +503,13 @@ def test_duplicate_canonical_identity_is_rejected_before_materialization(tmp_pat
         _materialize(source, tmp_path / "never-created")
 
     assert not (tmp_path / "never-created").exists()
+
+
+@pytest.mark.parametrize(
+    "module", ["datasets", "split_contract", "mixture_contract", "completion_admission"]
+)
+def test_legacy_data_import_resolves_to_the_same_module(module: str) -> None:
+    legacy = import_module(f"agoge_forger.{module}")
+    canonical = import_module(f"agoge_forger.data.{module}")
+
+    assert legacy is canonical

@@ -1,7 +1,7 @@
 # Frozen split and evaluation contracts
 
 Agoge freezes source-level task identity before any model-specific rendering or
-tokenization. `SplitManifest` in `agoge_forger.split_contract` is the one
+tokenization. `SplitManifest` in `agoge_forger.data.split_contract` is the one
 authoritative runtime schema. Its version is `agoge.split-manifest.v1`.
 
 ## Curated source requirements
@@ -60,7 +60,7 @@ uv run agoge freeze-split \
 Or call the library directly:
 
 ```python
-from agoge_forger.split_contract import (
+from agoge_forger.data.split_contract import (
     SplitMaterializationSpec,
     SplitPolicy,
     materialize_split,
@@ -184,7 +184,7 @@ uv run agoge compose-mixture \
 ```
 
 ```python
-from agoge_forger.mixture_contract import (
+from agoge_forger.data.mixture_contract import (
     MixtureCompositionSpec,
     MixturePolicy,
     MixtureSourceSpec,

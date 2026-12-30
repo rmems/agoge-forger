@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 from pydantic import ValidationError
 
 from .._strict_json import decode_json_object  # noinspection PyProtectedMember
-from ..split_materialize import (  # noinspection PyProtectedMember
+from ..data.split_materialize import (  # noinspection PyProtectedMember
     LeakageAuditBuilder,
     SourceRecord,
     TrainingRepresentationTracker,
@@ -18,8 +18,8 @@ from ..split_materialize import (  # noinspection PyProtectedMember
     _reject_duplicate_identity,
     _SourceLine,
 )
-from ..split_schema import SPLIT_NAMES, SplitArtifact, SplitManifest, SplitMember, sha256_bytes
-from ..split_validation import (  # noinspection PyProtectedMember
+from ..data.split_schema import SPLIT_NAMES, SplitArtifact, SplitManifest, SplitMember, sha256_bytes
+from ..data.split_validation import (  # noinspection PyProtectedMember
     _identity_fields_match,
     _manifest_records,
     _recorded_source_coordinate_matches,

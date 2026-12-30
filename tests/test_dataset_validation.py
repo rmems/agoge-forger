@@ -12,7 +12,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedTokenize
 from typer.testing import CliRunner
 
 from agoge_forger.cli import app
-from agoge_forger.datasets import normalize_row
+from agoge_forger.data.datasets import normalize_row
 
 
 def test_normalize_text():
@@ -122,10 +122,10 @@ def test_dataset_stats_pins_tokenizer_revision(tmp_path, monkeypatch):
 
 
 def test_datasets_module_import_does_not_load_heavy_deps():
-    """Data-only consumers import agoge_forger.datasets; keep heavy deps lazy."""
+    """Data-only consumers import agoge_forger.data.datasets; keep heavy deps lazy."""
     code = (
         "import sys\n"
-        "import agoge_forger.datasets\n"
+        "import agoge_forger.data.datasets\n"
         "assert 'transformers' not in sys.modules, 'transformers imported eagerly'\n"
         "assert 'torch' not in sys.modules, 'torch imported eagerly'\n"
         "assert 'datasets' not in sys.modules, 'HF datasets imported eagerly'\n"

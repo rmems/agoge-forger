@@ -5,12 +5,12 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from agoge_forger._token_provenance import (
+from agoge_forger.cli import app
+from agoge_forger.data._token_provenance import (
     _fingerprint_mapping,
     attach_pinned_tokenizer_revision,
     derive_tokenizer_provenance,
 )
-from agoge_forger.cli import app
 from agoge_forger.eval._adapter_schema import _require_floating_adapter_dtypes
 from agoge_forger.eval._tensor_schema import TensorSchemaEntry, require_matching_tensor_schema
 from tests.held_out_eval_cases import canary_evaluation_case

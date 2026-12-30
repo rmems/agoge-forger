@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import pytest
 
 from agoge_forger.config import ExperimentConfig, QuantizationConfig, TrainingConfig
-from agoge_forger.datasets import load_jsonl_dataset
+from agoge_forger.data.datasets import load_jsonl_dataset
 from agoge_forger.train.preflight import (
     BYTES_PER_GB,
     collect_disk_pressure_report,

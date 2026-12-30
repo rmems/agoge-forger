@@ -225,7 +225,7 @@ def test_admission_uses_training_pad_fallback(tmp_path, admission_tokenizer):
 def test_changed_source_aborts_publication(
     tmp_path, admission_tokenizer, monkeypatch, mutation_hook
 ):
-    from agoge_forger import completion_admission
+    from agoge_forger.data import completion_admission
 
     directory, _ = admission_tokenizer
     source = tmp_path / "source.jsonl"

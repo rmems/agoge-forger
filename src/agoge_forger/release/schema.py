@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from .._atomic_file import publish_bytes_replace
+from ..data.split_schema import canonical_json_bytes
 from ..eval import (
     FrozenEvaluationModel,
     hash_relative_file,
@@ -17,7 +18,6 @@ from ..eval import (
     portable_artifact_path,
     scan_bundle,
 )
-from ..split_schema import canonical_json_bytes
 
 BUNDLE_INVENTORY_NAME = "reproducibility-bundle.json"
 BUNDLE_SCHEMA_VERSION: Literal["agoge.reproducibility-bundle.v1"] = (

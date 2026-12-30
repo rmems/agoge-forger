@@ -15,9 +15,9 @@ from agoge_forger.artifacts.producer_provenance import (
 )
 from agoge_forger.artifacts.safetensors_io import assert_no_unsafe_weight_bins, write_artifact_index
 from agoge_forger.config import ExperimentConfig
+from agoge_forger.data.split_contract import sha256_file
 from agoge_forger.eval import ArtifactProducerProvenance, verified_adapter_source
 from agoge_forger.eval.contract import ArtifactValidationContext, require_artifact_index
-from agoge_forger.split_contract import sha256_file
 from agoge_forger.train.lora import train_lora
 from agoge_forger.train.qlora import train_qlora
 from agoge_forger.train.trainer import _finalize_training_run, _TrainingFinalization
