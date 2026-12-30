@@ -51,20 +51,27 @@ def train(model, optimizer, batch, steps) -> None:
     )
 
 
-def _check_loop(model, optimizer, batch, steps):
+def _seed_stale_gradients(model):
     # Make the first forward pass just as sensitive to stale gradients as later ones.
     for parameter in model.parameters():
         if parameter.requires_grad:
             parameter.grad = torch.ones_like(parameter)
 
+
+def _require_cleared_gradients(model, forward):
+    for param in model.parameters():
+        if param.grad is not None and param.grad.ne(0).any():
+            raise AssertionError(f"Clear gradients before training forward pass {forward}")
+
+
+def _check_loop(model, optimizer, batch, steps):
+    _seed_stale_gradients(model)
     forwards = updates = 0
 
     def check_gradients(module, _inputs):
         nonlocal forwards
         forwards += 1
-        for param in module.parameters():
-            if param.grad is not None and param.grad.ne(0).any():
-                raise AssertionError(f"Clear gradients before training forward pass {forwards}")
+        _require_cleared_gradients(module, forwards)
 
     def count_step(_optimizer, _args, _kwargs):
         nonlocal updates
