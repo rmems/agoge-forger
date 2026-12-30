@@ -131,6 +131,18 @@ current with upstream security patch releases before inspecting untrusted run
 directories, because `weights_only` reduces pickle risk but is not equivalent
 to the non-executable `safetensors` format.
 
+## GGUF export
+
+Use `agoge merge-adapter` for an explicit adapter and its pinned base, or
+`agoge export-final-model` for a run directory. Keep the merged model for
+verification. GGUF conversion is a separate manual step.
+
+Check that llama.cpp implements the model's forward pass before running its
+`convert_hf_to_gguf.py` on the merged directory. Unsupported architectures,
+especially custom hybrids or state-space variants, can fail conversion or
+produce a file that the runtime cannot load. Verify the result with llama.cpp
+before distributing it.
+
 ## Reclaim run disk
 
 `checkpoint-*` trees are trainer recovery snapshots. Once a run has produced a final adapter or a merged model they are dead weight, and `save_total_limit` only caps them *during* training. After exporting, prune them:

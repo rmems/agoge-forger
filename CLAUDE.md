@@ -42,11 +42,10 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
     state, fault harness.
   - `eval/`: smoke eval, G0 and held-out base-vs-SFT generation, scoring, comparison,
     eval bundles and their schemas.
-  - `export/`: adapter merge (`merge_adapter.py`) and GGUF notes.
+  - `export/`: adapter merge (`merge_adapter.py`) and final-model export. See [GGUF guidance](README.md#gguf-export).
   - `release/`: offline reproducibility-bundle verification (`agoge verify-bundle`).
-  - `models/`, `artifacts/`, `telemetry/`, `providers/`, `backends/`: model loading and
-    inspection, safetensors I/O, profiler markers and windows, the chat-completions
-    client, and the torch environment check.
+  - `models/`, `artifacts/`, `telemetry/`, `backends/`: model loading and
+    inspection, safetensors I/O, profiler markers and windows, and the torch environment check.
   - `split_*`, `mixture_*`, `consumer_contract.py`: frozen splits, token-budget
     mixtures, and the dataset consumer contract.
   - `run_status.py`, `_run_status_*.py`, `cleanup_run.py`: run readiness and checkpoint
