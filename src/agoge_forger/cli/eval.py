@@ -95,11 +95,11 @@ def _infer_artifact_kind(root: Path) -> Literal["peft_adapter", "merged_model"]:
 def _load_pinned_tokenizer(
     tokenizer_id: str, tokenizer_revision: str, trust_remote_code: bool
 ) -> Any:
-    # noinspection PyNoneFunctionAssignment
     from transformers import AutoTokenizer
 
     from .._token_provenance import attach_pinned_tokenizer_revision
 
+    # noinspection PyNoneFunctionAssignment
     tokenizer = AutoTokenizer.from_pretrained(  # nosec B615 - revision is pinned below.
         tokenizer_id,
         trust_remote_code=trust_remote_code,
