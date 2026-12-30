@@ -4,6 +4,7 @@ import sys
 
 from .checkpoints import cleanup_run as _implementation
 from .checkpoints.cleanup_run import (
+    CLEANUP_SCHEMA_VERSION,
     CleanupFormat,
     CleanupOptions,
     execute_cleanup,
@@ -13,6 +14,7 @@ from .checkpoints.cleanup_run import (
 )
 
 __all__ = [
+    "CLEANUP_SCHEMA_VERSION",
     "CleanupFormat",
     "CleanupOptions",
     "execute_cleanup",

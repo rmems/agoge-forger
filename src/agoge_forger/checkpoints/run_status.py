@@ -4,11 +4,9 @@
 asks about a run without loading a single model weight: can I resume it, can I
 export it, and has it already been merged?
 
-Every discovery rule lives in `train/checkpoints.py` (what counts as a valid
-checkpoint, which artifact `export-final-model` would pick, which base model an
-adapter was trained from) and in `artifacts/safetensors_io.py`. This module only
-assembles their answers into one stable JSON document, so a readiness report can
-never disagree with what training and export actually do.
+Checkpoint and export-source discovery use the rules in `checkpoints/recovery.py`.
+Safetensors checks inspect file metadata without materializing model weights.
+The report combines these results with checks for usable training state.
 """
 
 from __future__ import annotations
@@ -194,9 +192,8 @@ def build_run_status(
 ) -> dict[str, Any]:
     """Build the JSON-serializable readiness report for one run directory.
 
-    The path is re-resolved here even though `cli.py` already validated it, so
-    direct library callers get the same traversal and existence guarantees the
-    CLI boundary enforces (the same defense in depth as `merge_adapter`).
+    Resolve the path again here so direct library callers get the same traversal
+    and existence checks as callers of `agoge run-status`.
 
     Every key of the schema is always present; unknown values are None.
     """

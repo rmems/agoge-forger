@@ -3,4 +3,14 @@
 import sys
 from importlib import import_module
 
+from .checkpoints._run_status_optimizer_order import (
+    optimizer_shapes_match,
+    ordered_trainable_shapes,
+)
+
+__all__ = [
+    "optimizer_shapes_match",
+    "ordered_trainable_shapes",
+]
+
 sys.modules[__name__] = import_module("agoge_forger.checkpoints._run_status_optimizer_order")
