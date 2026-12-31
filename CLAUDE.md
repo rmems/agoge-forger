@@ -38,18 +38,17 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
 
 - `src/agoge_forger/`: the only package. The Typer entry point is `agoge = agoge_forger.cli:app`, with handlers under `cli/`.
   - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`), preflight, checkpoints, resume
-    state, fault harness.
+    state and fault harness. The latter three have compatibility imports here.
   - `eval/`: smoke eval, G0 and held-out base-vs-SFT generation, scoring, comparison,
     eval bundles and their schemas.
-  - `export/`: adapter merge (`merge_adapter.py`) and GGUF notes.
+  - `export/`: adapter merge (`merge_adapter.py`) and final-model export. See [GGUF guidance](README.md#gguf-export).
   - `release/`: offline reproducibility-bundle verification (`agoge verify-bundle`).
-  - `models/`, `artifacts/`, `telemetry/`, `providers/`, `backends/`: model loading and
-    inspection, safetensors I/O, profiler markers and windows, the chat-completions
-    client, and the torch environment check.
+  - `models/`, `artifacts/`, `telemetry/`, `backends/`: model loading and
+    inspection, safetensors I/O, profiler markers and windows, and the torch environment check.
   - `split_*`, `mixture_*`, `consumer_contract.py`: frozen splits, token-budget
     mixtures, and the dataset consumer contract.
-  - `run_status.py`, `_run_status_*.py`, `cleanup_run.py`: run readiness and checkpoint
-    cleanup.
+  - `checkpoints/`: checkpoint discovery, publishing, resume state, fault injection,
+    run readiness, and checkpoint cleanup.
 - `configs/`: shipped trainer YAML (`granite_4_1_flagship.yaml`, `minicpm5_canary.yaml`,
   plus a `.example`). These set `output_dir: "adapters"`.
 - `datasets/`: `README.md` and `samples/tiny_sft.jsonl` only. Real data lives outside

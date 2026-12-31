@@ -18,9 +18,9 @@ from agoge_forger.config import ExperimentConfig
 from agoge_forger.eval import ArtifactProducerProvenance, verified_adapter_source
 from agoge_forger.eval.contract import ArtifactValidationContext, require_artifact_index
 from agoge_forger.split_contract import sha256_file
+from agoge_forger.train.core.finalization import TrainingFinalization, finalize_training_run
 from agoge_forger.train.lora import train_lora
 from agoge_forger.train.qlora import train_qlora
-from agoge_forger.train.trainer import _finalize_training_run, _TrainingFinalization
 from tests.evaluation_contract_cases import frozen_manifest, model_provenance
 from tests.peft_adapter_fixtures import write_complete_adapter_model
 
@@ -206,15 +206,17 @@ def test_train_path_writes_index_that_passes_require_artifact_index(
     trainer.model.num_parameters.return_value = 1
     trainer.train_dataset = []
     monkeypatch.setattr(
-        "agoge_forger.train.trainer.torch.cuda.max_memory_allocated",
+        "agoge_forger.train.core.finalization.torch.cuda.max_memory_allocated",
         lambda: 13 * 1024**3 // 4,
     )
-    monkeypatch.setattr("agoge_forger.train.trainer.write_run_manifest", lambda *a, **k: None)
+    monkeypatch.setattr(
+        "agoge_forger.train.core.finalization.write_run_manifest", lambda *a, **k: None
+    )
     caplog.set_level(logging.INFO)
 
-    _finalize_training_run(
+    finalize_training_run(
         config,
-        _TrainingFinalization(
+        TrainingFinalization(
             trainer=trainer,
             out_dir=str(output_dir),
             gpu_report={"device_name": "mock"},
@@ -262,9 +264,9 @@ def test_train_finalize_fails_closed_before_save_without_provenance(tmp_path):
     trainer = MagicMock()
     trainer.model = FakeModel()
     with pytest.raises(ValueError, match="without ArtifactProducerProvenance"):
-        _finalize_training_run(
+        finalize_training_run(
             config,
-            _TrainingFinalization(
+            TrainingFinalization(
                 trainer=trainer,
                 out_dir=str(tmp_path / "out"),
                 gpu_report={"device_name": "mock"},
@@ -376,7 +378,7 @@ def test_artifact_validation_accepts_saved_embedding_layers(tmp_path, cached_tes
 
 
 def test_adapter_with_uppercase_pickle_weight_is_not_a_safe_artifact(tmp_path):
-    from agoge_forger.train.checkpoints import is_adapter_artifact
+    from agoge_forger.checkpoints.recovery import is_adapter_artifact
 
     (tmp_path / "adapter_config.json").write_text("{}", encoding="utf-8")
     (tmp_path / "adapter_model.safetensors").write_bytes(b"safe")

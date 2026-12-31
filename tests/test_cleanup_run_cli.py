@@ -99,7 +99,7 @@ def test_partial_deletion_exits_one_with_parseable_json(runner, tmp_path, monkey
             raise OSError("busy")
         return real_rmtree(path, *args, **kwargs)
 
-    monkeypatch.setattr("agoge_forger.cleanup_run.shutil.rmtree", flaky)
+    monkeypatch.setattr("agoge_forger.checkpoints.cleanup_run.shutil.rmtree", flaky)
 
     result = runner.invoke(app, ["cleanup-run", str(run_dir), "--format", "json"])
 

@@ -20,8 +20,8 @@ def smoke_eval(
     """Run a smoke evaluation on an adapter."""
 
     from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins
+    from ..checkpoints.recovery import infer_base_model_from_adapter
     from ..eval.smoke_eval import run_smoke_eval
-    from ..train.checkpoints import infer_base_model_from_adapter
 
     safe_adapter_path = resolve_existing_path(adapter_path, must_be_dir=True)
     # Enforce the safetensors-only policy on the adapter path the same
@@ -62,8 +62,8 @@ def merge_adapter(
 
     from ..artifacts.producer_provenance import producer_provenance_from_adapter
     from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins
+    from ..checkpoints.recovery import is_adapter_artifact
     from ..export.merge_adapter import merge_adapter as _merge_adapter
-    from ..train.checkpoints import is_adapter_artifact
 
     safe_adapter_path = str(resolve_existing_path(adapter_path, must_be_dir=True))
     # Enforce the safetensors-only policy before PeftModel.from_pretrained,
@@ -150,7 +150,7 @@ def export_final_model(
     """Export one final merged model from the latest valid checkpoint or adapter."""
 
     from ..artifacts.producer_provenance import producer_provenance_from_adapter
-    from ..train.checkpoints import resolve_export_source
+    from ..checkpoints.recovery import resolve_export_source
 
     safe_out_dir = str(resolve_output_directory(out_dir))
     # Selecting the source and reading its sealed provenance both happen before a

@@ -5,16 +5,16 @@ from peft import PeftModel
 
 from ..artifacts.producer_provenance import require_producer_provenance
 from ..artifacts.safetensors_io import assert_no_unsafe_weight_bins, write_artifact_index
-from ..eval.contract import ArtifactProducerProvenance
-from ..logging import logger
-from ..models.load import load_base_model
-from ..path_safety import resolve_output_directory
-from ..train.checkpoints import (
+from ..checkpoints.recovery import (
     infer_base_model_from_adapter,
     infer_base_revision_from_adapter,
     is_adapter_artifact,
     resolve_export_source,
 )
+from ..eval.contract import ArtifactProducerProvenance
+from ..logging import logger
+from ..models.load import load_base_model
+from ..path_safety import resolve_output_directory
 
 
 def merged_model_save_kwargs(*, max_shard_size: str = "4GB") -> dict[str, str]:

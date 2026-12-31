@@ -12,7 +12,7 @@ from transformers import AutoModelForCausalLM, LlamaConfig, PreTrainedTokenizerF
 
 from agoge_forger.config import ExperimentConfig, ProfileWindowConfig
 from agoge_forger.telemetry import attach_telemetry, open_training_session
-from agoge_forger.train.trainer import _build_sft_trainer, _build_training_args
+from agoge_forger.train.sft.trainer import _build_sft_trainer, _build_training_args
 from datasets import Dataset, disable_progress_bars, enable_progress_bars
 
 VOCAB = {"[UNK]": 0, "[PAD]": 1, "hello": 2, "world": 3, "agoge": 4}
