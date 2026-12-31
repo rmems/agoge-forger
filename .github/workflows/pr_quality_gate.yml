@@ -48,6 +48,7 @@ jobs:
         run: |
           .venv/bin/mypy --no-implicit-reexport --follow-imports=silent -c '
           from agoge_forger._run_status_lora import load_lora_config
+          from agoge_forger.run_status import is_merged_model_dir
           from agoge_forger.train.checkpoints import find_latest_valid_checkpoint, is_valid_checkpoint
           '
 
