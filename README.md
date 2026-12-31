@@ -175,6 +175,36 @@ current with upstream security patch releases before inspecting untrusted run
 directories, because `weights_only` reduces pickle risk but is not equivalent
 to the non-executable `safetensors` format.
 
+## GGUF export
+
+Use `agoge merge-adapter` for an explicit adapter and its pinned base, or
+`agoge export-final-model` for a run directory. Keep the merged model for
+verification. GGUF conversion is a separate manual step.
+
+Check that llama.cpp implements the model's forward pass before running its
+`convert_hf_to_gguf.py` on the merged directory. Replace `RUN_NAME` with your
+exported run's name and set `--outfile` explicitly.
+
+```bash
+mkdir -p gguf
+python /path/to/llama.cpp/convert_hf_to_gguf.py merged/RUN_NAME --outfile gguf/RUN_NAME.gguf
+```
+
+Keep all conversion output outside `merged/RUN_NAME`. An extra file inside the
+merged directory makes its inventory differ from `artifact_index.json` and
+causes artifact verification to fail. Unsupported architectures, especially
+custom hybrids or state-space variants, can fail conversion or produce a file
+that the runtime cannot load. Verify the result with llama.cpp before
+distributing it.
+
+## Chat completions migration
+
+Agoge removed `agoge_forger.providers` and its exports `ChatCompletionsClient`,
+`ChatCompletionsConfig`, and `InferenceResult`. For external chat completions,
+use a standalone OpenAI-compatible client in your application. Configure that
+client with your endpoint's base URL and model, and update callers to read the
+client's response format.
+
 ## Reclaim run disk
 
 `checkpoint-*` trees are trainer recovery snapshots. Once a run has produced a final adapter or a merged model they are dead weight, and `save_total_limit` only caps them *during* training. After exporting, prune them:
@@ -238,9 +268,15 @@ closed with exit `1`. See [Reproducibility bundle schema](docs/contracts/reprodu
 
 ## Validation
 
-To enable the Git pre-commit hooks after syncing the dev extra, run
-`uv run pre-commit install`. The Ruff hook revision matches the Ruff version
-in the dev extra.
+To enable pre-commit hooks in a fresh clone, run these commands from the
+repository root. The Ruff hook uses the version pinned in the dev extra.
+
+```bash
+uv sync --python 3.14 --locked --extra dev
+uv run pre-commit install
+```
+
+Run the project checks manually before submitting a pull request.
 
 ```bash
 uv run ruff check .
