@@ -10,7 +10,7 @@ from typing import cast
 import pytest
 import torch
 
-from agoge_forger._run_status_torch_archive import (
+from agoge_forger.checkpoints._run_status_torch_archive import (
     _metadata_crc_usable,
     _storage_record,
     _stream_crc_usable,
@@ -138,7 +138,9 @@ def test_oversized_central_directory_is_rejected_before_zipfile_parsing(
     def fail_zipfile(*args, **kwargs):
         raise AssertionError("oversized central directory reached ZipFile")
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.zipfile.ZipFile", fail_zipfile)
+    monkeypatch.setattr(
+        "agoge_forger.checkpoints._run_status_torch_archive.zipfile.ZipFile", fail_zipfile
+    )
 
     assert torch_mapping(state) is None
 
@@ -164,7 +166,7 @@ def test_invalid_archive_layout_is_rejected_before_deserialization(
     def fail_load(*args, **kwargs):
         raise AssertionError("invalid archive layout reached torch.load")
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", fail_load)
+    monkeypatch.setattr("agoge_forger.checkpoints._run_status_torch_archive.torch.load", fail_load)
 
     assert torch_mapping(state, require_data_record=require_data_record) is None
 
@@ -187,7 +189,7 @@ def test_corrupt_compressed_metadata_fails_closed(tmp_path, monkeypatch, member)
     def fail_load(*args, **kwargs):
         return {"unexpected": "deserialized"}
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", fail_load)
+    monkeypatch.setattr("agoge_forger.checkpoints._run_status_torch_archive.torch.load", fail_load)
 
     assert torch_mapping(state) is None
 
@@ -202,7 +204,7 @@ def test_corrupt_tensor_storage_fails_before_deserialization(tmp_path, monkeypat
     def fail_load(path, *, map_location, weights_only, mmap):
         raise AssertionError("corrupt tensor storage reached torch.load")
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", fail_load)
+    monkeypatch.setattr("agoge_forger.checkpoints._run_status_torch_archive.torch.load", fail_load)
 
     assert torch_mapping(state, require_data_record=True) is None
 
@@ -219,7 +221,7 @@ def test_stored_tensor_requires_equal_compressed_and_uncompressed_sizes(tmp_path
     def fail_load(path, *, map_location, weights_only, mmap):
         raise AssertionError("forged storage sizes reached torch.load")
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", fail_load)
+    monkeypatch.setattr("agoge_forger.checkpoints._run_status_torch_archive.torch.load", fail_load)
 
     assert torch_mapping(state, require_data_record=True) is None
 
@@ -278,7 +280,9 @@ def test_legacy_torch_serialization_is_restricted_and_supported(tmp_path, monkey
         calls.append((map_location, weights_only))
         return real_load(path, map_location=map_location, weights_only=weights_only)
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", restricted_load)
+    monkeypatch.setattr(
+        "agoge_forger.checkpoints._run_status_torch_archive.torch.load", restricted_load
+    )
 
     loaded = torch_mapping(state, require_data_record=True)
 
@@ -297,7 +301,7 @@ def test_oversized_legacy_serialization_is_rejected_before_loading(tmp_path, mon
     def fail_load(*args, **kwargs):
         raise AssertionError("oversized legacy serialization reached torch.load")
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", fail_load)
+    monkeypatch.setattr("agoge_forger.checkpoints._run_status_torch_archive.torch.load", fail_load)
 
     assert torch_mapping(state, require_data_record=True) is None
 
@@ -320,7 +324,9 @@ def test_torch_load_without_mmap_keeps_restricted_loading(tmp_path, monkeypatch)
         calls.append((map_location, weights_only))
         return real_load(path, map_location=map_location, weights_only=weights_only)
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", load_without_mmap)
+    monkeypatch.setattr(
+        "agoge_forger.checkpoints._run_status_torch_archive.torch.load", load_without_mmap
+    )
 
     payload = torch_mapping(state, require_data_record=True)
 
@@ -337,7 +343,9 @@ def test_oversized_storage_is_rejected_before_non_mmap_loader(tmp_path, monkeypa
     def legacy_load(path, *, map_location, weights_only):
         raise AssertionError("oversized storage reached the non-mmap loader")
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", legacy_load)
+    monkeypatch.setattr(
+        "agoge_forger.checkpoints._run_status_torch_archive.torch.load", legacy_load
+    )
     assert torch_mapping(state, require_data_record=True) is None
 
 
@@ -346,18 +354,22 @@ def test_mmap_loader_keeps_non_materializing_storage_size_contract(tmp_path, mon
     state.write_bytes(b"PK placeholder")
     preflight_limits = []
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.zipfile.is_zipfile", lambda p: True)
+    monkeypatch.setattr(
+        "agoge_forger.checkpoints._run_status_torch_archive.zipfile.is_zipfile", lambda p: True
+    )
 
     def preflight(path, *, require_data_record, max_storage_bytes):
         preflight_limits.append(max_storage_bytes)
         return True
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive._archive_preflight", preflight)
+    monkeypatch.setattr(
+        "agoge_forger.checkpoints._run_status_torch_archive._archive_preflight", preflight
+    )
 
     def mmap_load(path, *, map_location, weights_only, mmap):
         return {}
 
-    monkeypatch.setattr("agoge_forger._run_status_torch_archive.torch.load", mmap_load)
+    monkeypatch.setattr("agoge_forger.checkpoints._run_status_torch_archive.torch.load", mmap_load)
 
     assert torch_mapping(state, require_data_record=True) == {}
     assert preflight_limits == [None]

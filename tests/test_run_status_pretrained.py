@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from agoge_forger import _run_status_pretrained as pretrained
+from agoge_forger.checkpoints import _run_status_pretrained as pretrained
 
 
 class _Tokenizer:

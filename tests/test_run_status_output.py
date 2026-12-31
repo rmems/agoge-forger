@@ -5,8 +5,8 @@ import json
 import pytest
 from typer.testing import CliRunner
 
+from agoge_forger.checkpoints.run_status import build_run_status, format_run_status_table
 from agoge_forger.cli import app
-from agoge_forger.run_status import build_run_status, format_run_status_table
 from tests.test_run_status import (
     _make_run_dir,
     _write_checkpoint,

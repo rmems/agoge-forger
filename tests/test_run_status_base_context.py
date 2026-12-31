@@ -2,7 +2,7 @@
 
 import json
 
-from agoge_forger.run_status import build_run_status
+from agoge_forger.checkpoints.run_status import build_run_status
 from tests.test_run_status import TINY_LLAMA_CONFIG, TINY_LLAMA_SHAPES, _safetensors_with_shapes
 from tests.test_run_status_adapters import _make_run_dir, _write_final_adapter
 

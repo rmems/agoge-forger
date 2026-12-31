@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from agoge_forger.artifacts.safetensors_io import write_artifact_index
-from agoge_forger.cleanup_run import (
+from agoge_forger.checkpoints.cleanup_run import (
     CLEANUP_SCHEMA_VERSION,
     CleanupOptions,
     _keep_set,
@@ -17,12 +17,12 @@ from agoge_forger.cleanup_run import (
     log_cleanup,
     plan_cleanup,
 )
-from agoge_forger.run_status import build_run_status
-from agoge_forger.train.checkpoints import (
+from agoge_forger.checkpoints.recovery import (
     QUARANTINE_DIRNAME,
     find_latest_valid_checkpoint,
     incomplete_checkpoint_reason,
 )
+from agoge_forger.checkpoints.run_status import build_run_status
 from tests.test_run_status import (
     _make_run_dir,
     _write_checkpoint,
@@ -330,7 +330,7 @@ def test_mounted_checkpoint_is_skipped(tmp_path, monkeypatch):
     run_dir = _run_with_checkpoints(tmp_path, steps=(50, 100))
     mounted = run_dir / "checkpoint-100"
     monkeypatch.setattr(
-        "agoge_forger.train.checkpoints.os.path.ismount",
+        "agoge_forger.checkpoints.recovery.os.path.ismount",
         lambda path: Path(path) == mounted,
     )
 
@@ -400,7 +400,7 @@ def test_one_rmtree_failure_does_not_abort_the_rest(tmp_path, monkeypatch):
             raise OSError("busy")
         return real_rmtree(path, *args, **kwargs)
 
-    monkeypatch.setattr("agoge_forger.cleanup_run.shutil.rmtree", flaky)
+    monkeypatch.setattr("agoge_forger.checkpoints.cleanup_run.shutil.rmtree", flaky)
 
     report = execute_cleanup(plan_cleanup(str(run_dir)))
 
@@ -420,7 +420,7 @@ def test_failed_index_rewrite_is_reported_as_a_failure(tmp_path, monkeypatch):
     def explode(*args, **kwargs):
         raise OSError("disk full")
 
-    monkeypatch.setattr("agoge_forger.cleanup_run.write_artifact_index", explode)
+    monkeypatch.setattr("agoge_forger.checkpoints.cleanup_run.write_artifact_index", explode)
 
     report = execute_cleanup(plan_cleanup(str(run_dir)))
 
@@ -583,7 +583,7 @@ def test_failed_rmtree_rechecks_stranded_files_before_reseal(tmp_path, monkeypat
             raise OSError("busy")
         return real_rmtree(path, *args, **kwargs)
 
-    monkeypatch.setattr("agoge_forger.cleanup_run.shutil.rmtree", flaky)
+    monkeypatch.setattr("agoge_forger.checkpoints.cleanup_run.shutil.rmtree", flaky)
 
     report = execute_cleanup(plan_cleanup(str(run_dir), CleanupOptions(keep_latest=1)))
 

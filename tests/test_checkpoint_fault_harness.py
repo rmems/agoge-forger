@@ -10,9 +10,17 @@ import numpy as np
 import pytest
 import torch
 
-from agoge_forger._run_status_torch_archive import torch_mapping
-from agoge_forger.cleanup_run import CleanupOptions, plan_cleanup
-from agoge_forger.train.checkpoints import (
+from agoge_forger.checkpoints._run_status_torch_archive import torch_mapping
+from agoge_forger.checkpoints.cleanup_run import CleanupOptions, plan_cleanup
+from agoge_forger.checkpoints.fault_harness import (
+    FaultKind,
+    FaultPoint,
+    FaultSpec,
+    HarnessConfig,
+    last_failure_evidence,
+    run_fault_harness,
+)
+from agoge_forger.checkpoints.recovery import (
     ADAPTER_WEIGHT_FILES,
     CHECKPOINT_STAGING_PREFIX,
     QUARANTINE_REASON_FILENAME,
@@ -26,15 +34,7 @@ from agoge_forger.train.checkpoints import (
     read_quarantine_reason,
     resolve_resume_checkpoint,
 )
-from agoge_forger.train.fault_harness import (
-    FaultKind,
-    FaultPoint,
-    FaultSpec,
-    HarnessConfig,
-    last_failure_evidence,
-    run_fault_harness,
-)
-from agoge_forger.train.resume_state import (
+from agoge_forger.checkpoints.resume_state import (
     RESUME_SIDECAR_FILENAME,
     inspect_resume_state,
     select_resume_checkpoint,
@@ -336,7 +336,7 @@ def test_quarantine_tree_refuses_mount_points(
     source.mkdir(parents=True)
     (source / "keep-me.txt").write_text("mounted\n")
     monkeypatch.setattr(
-        "agoge_forger.train.checkpoints.os.path.ismount",
+        "agoge_forger.checkpoints.recovery.os.path.ismount",
         lambda path: Path(path) == source,
     )
 

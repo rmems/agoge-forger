@@ -3,7 +3,7 @@
 import itertools
 import re
 
-from agoge_forger._run_status_target_pattern import parse_safe_target_pattern
+from agoge_forger.checkpoints._run_status_target_pattern import parse_safe_target_pattern
 
 
 def test_supported_patterns_are_equivalent_to_regex_fullmatch():
