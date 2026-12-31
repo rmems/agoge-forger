@@ -4,6 +4,8 @@ name: Consumer Contract
 
 "on":
   pull_request:
+    # Retargeting can change which paths are in the PR without a push.
+    types: [opened, synchronize, reopened, edited]
     paths:
       - "src/agoge_forger/data/datasets.py"
       - "src/agoge_forger/datasets.py"

@@ -1,5 +1,7 @@
 # Agoge Forger
 
+[![CodeFactor grade](https://www.codefactor.io/repository/github/rmems/agoge-forger/badge)](https://www.codefactor.io/repository/github/rmems/agoge-forger)
+
 Agoge Forger is a Python/PyTorch-first post-training research platform for reproducible SFT, evaluation, checkpoints, experiment manifests, and Hugging Face model releases. It is designed for local RTX 5080 development with Transformers, TRL, PEFT, and bitsandbytes.
 
 To follow a supervised run, start with the [SFT training loop](src/agoge_forger/train/sft/trainer.py)

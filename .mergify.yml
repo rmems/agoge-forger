@@ -1,0 +1,102 @@
+# RM-185: qualify the same pull request head before queueing and merging.
+merge_queue:
+  max_parallel_checks: 1
+  queue_controls_comment: false
+
+queue_rules:
+  - name: default
+    batch_size: 1
+    max_checks_retries: 0
+    merge_method: squash
+    queue_conditions: &required_conditions
+      # RM-185 activation lock. PR numbers start at 1. No label, command or
+      # status can lift this hold. See docs/merge-queue.md before changing it.
+      - number<1
+      - base=main
+      - label=mergify-ready
+      - -closed
+      - -draft
+      - -conflict
+      - '#commits-behind=0'
+      - '#review-requested=0'
+      - '#changes-requested-reviews-by=0'
+      - '#review-threads-unresolved=0'
+      - check-success=CodeFactor
+      - check-success=@codefactor-io/CodeFactor
+      - check-success=@github-actions/qodana
+      # A read-only token can prevent publication of the separate report.
+      # This fallback also needs a trusted publisher before activation.
+      - or:
+          - check-success=@github-actions/Qodana for Python
+          - and:
+              - or:
+                  - from-fork
+                  - author=dependabot[bot]
+              - check-pending!=@github-actions/Qodana for Python
+              - check-failure!=@github-actions/Qodana for Python
+              - check-neutral!=@github-actions/Qodana for Python
+              - check-skipped!=@github-actions/Qodana for Python
+              - check-stale!=@github-actions/Qodana for Python
+              - check-success=agoge-forger/qodana-report-reviewed
+      - check-success=@codacy-production/Codacy Static Code Analysis
+      - check-success=@codescene-access/CodeScene Code Health Review (main)
+      - 'check-success=@aikido-pr-checks/Aikido Security: check code'
+      - 'check-success=@aikido-pr-checks-us/Aikido Security: check code'
+      - check-success=@blocksorg/Blocks PR Review
+      - check-success=@kilo-code-bot/Kilo Code Review
+      - check-success=@coderabbitai/CodeRabbit
+      - check-success=@cubic-dev-ai/cubic · AI code reviewer
+      - check-success=@amazon-q-developer/Amazon Q Developer
+      # Vortex reports neutral when automatic review is off. Require separate
+      # evidence of an actual review even when the check has finished.
+      - or:
+          - check-success=@mergestorm-vortex/vortex-v2
+          - check-neutral=@mergestorm-vortex/vortex-v2
+      # Only the usage warning may remain pending, never analysis or formatting.
+      - check-success=qlty check
+      - check-success=@qltysh/qlty check
+      - check-success=qlty fmt
+      - check-success=@qltysh/qlty fmt
+      - check-failure!=qlty usage
+      # Match the pull_request.paths filters in the corresponding workflows.
+      # A reported check must pass even if its path filter would permit absence.
+      - or:
+          - check-success=@github-actions/python-quality
+          - and:
+              - '-files~=^(src/|tests/|practice/|scripts/|pyproject\.toml$|uv\.lock$|\.github/workflows/pr_quality_gate\.yml$)'
+              - check-pending!=@github-actions/python-quality
+              - check-failure!=@github-actions/python-quality
+              - check-neutral!=@github-actions/python-quality
+              - check-skipped!=@github-actions/python-quality
+              - check-stale!=@github-actions/python-quality
+      - or:
+          - check-success=@github-actions/config-contracts
+          - and:
+              - '-files~=^(configs/|docs/contracts/|datasets/samples/|src/agoge_forger/config\.py$|README\.md$|\.github/workflows/config_contract_gate\.yml$)'
+              - check-pending!=@github-actions/config-contracts
+              - check-failure!=@github-actions/config-contracts
+              - check-neutral!=@github-actions/config-contracts
+              - check-skipped!=@github-actions/config-contracts
+              - check-stale!=@github-actions/config-contracts
+      - or:
+          - check-success=@github-actions/consumer-contract
+          - and:
+              - '-files~=^(tests/fixtures/consumer/|tests/test_consumer_contract\.py$|\.github/workflows/consumer_contract\.yml$|src/agoge_forger/(data/datasets|datasets|consumer_contract|cli/consumer|cli/__init__|path_safety|_atomic_file)\.py$)'
+              - check-pending!=@github-actions/consumer-contract
+              - check-failure!=@github-actions/consumer-contract
+              - check-neutral!=@github-actions/consumer-contract
+              - check-skipped!=@github-actions/consumer-contract
+              - check-stale!=@github-actions/consumer-contract
+      # A bare status cannot authenticate its publisher or bind the PR and base.
+      # Keep the activation lock until both attestations are app-qualified.
+      - check-success=agoge-forger/reviewed-head
+    merge_conditions: *required_conditions
+
+commands_restrictions:
+  queue:
+    conditions: &manual_request
+      - sender=rmems
+      - sender-permission>=write
+      - and: *required_conditions
+  requeue:
+    conditions: *manual_request
