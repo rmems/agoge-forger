@@ -1,15 +1,33 @@
 # Merge queue
 
-Hold queue requests until this configuration is on `main` and its behavior has
-been verified in Mergify. Before activation, provision the `mergify-ready`
-label and verify that GitHub protections route changes to `main` through the
-queue. GitHub protection changes require separate owner authorization. Keep
-Test Engine in collection-only mode with automatic retries and quarantine off.
+**The proposed queue is locked.** Every GitHub PR has a positive number.
+The shared `number<1` condition therefore blocks queue, requeue and merge
+even with the owner command, the opt-in label and all green checks. Until
+the configuration lands, the default branch's policy still applies. Do not
+queue this rollout or publish manual success statuses to test it.
 
-Verify who can write commit statuses, including apps and workflows. Mergify
-cannot authenticate the publisher of a bare status at merge time. If another
-writer can substitute either owner attestation, keep the queue disabled until
-an owner-controlled publisher is verified and pinned at both stages.
+## Requirements for activation
+
+The [Claude workflow](../.github/workflows/claude.yml) has `statuses: write`.
+The bare `agoge-forger/reviewed-head` and `agoge-forger/qodana-report-reviewed`
+contexts cannot prove who issued them. Checking the command sender only
+authenticates the request. Keep the lock until a reviewed configuration
+change meets all of these requirements.
+
+- Verify an owner-controlled GitHub App on a fresh PR. Require both
+  attestations by the actual app slug and check name wherever applicable.
+  Require evidence of owner approval bound to repository, PR number, head
+  SHA, base branch and base SHA. A second PR sharing a commit must not be
+  able to reuse the first PR's evidence.
+- Prove the binding at admission and immediately before merge. A matching
+  status from another publisher, an old base, a changed target or a stale
+  approval must hold. App qualification alone cannot distinguish two PRs
+  on the same commit. If the integration cannot enforce that distinction
+  or invalidate evidence promptly, keep the lock.
+- Verify the opt-in label, branch protections, current CI, reviewer coverage
+  and queue behavior before enabling requests. Protection changes require
+  separate authorization. Keep Test Engine collection-only with automatic
+  retries and quarantine off.
 
 [AWS ends support for Amazon Q on GitHub](https://docs.aws.amazon.com/en_en/amazonq/latest/qdeveloper-ug/amazon-q-for-github.html)
 on January 30, 2027. Before activation, verify an owner-approved replacement
@@ -17,7 +35,7 @@ on a fresh PR head. Record its check name, app slug and completed review, then
 update both queue stages and this guide together. Until that change lands,
 a missing Amazon Q result blocks the queue. Do not waive it at retirement.
 
-## Qualify a pull request
+## Qualification after activation
 
 1. Record the pull request head and current `main` SHAs. Update the branch and
    wait for any stack predecessors or other dependencies.
@@ -36,16 +54,13 @@ a missing Amazon Q result blocks the queue. Do not waive it at retirement.
    read-only reviewers. Mergify's `review-requested` only sees reviewers with
    write, maintain or admin access. Confirm there are no outstanding requests
    for review or changes and no unresolved threads.
-4. As `rmems`, post an `agoge-forger/reviewed-head` success status on the
-   reviewed commit, with a link to the evidence. Verify the author and both
-   SHAs, apply `mergify-ready`, and send `@mergifyio queue`. Mergify matches the
-   status by context and restricts queue and requeue commands to `rmems`.
-   Keep the queue on hold if the status author cannot be verified.
+4. Verify the trusted publisher's evidence for this PR and both SHAs.
+   Only `rmems` may then request queue or requeue with `mergify-ready`
+   applied. The label alone must never enqueue a PR.
 
 A push, a base change, a new review request, a reopened finding or a required
 review rerun invalidates qualification. Before requesting another review,
-retargeting or starting a rerun, set `agoge-forger/reviewed-head` to pending
-on the previously qualified SHA, invalidate any Qodana attestation, dequeue
+retargeting or starting a rerun, revoke both applicable attestations, dequeue
 the pull request and remove `mergify-ready`. Do the same immediately for
 external changes. Restore qualification after collecting fresh evidence.
 Hold the queue if a review can change during queueing without a reliable
@@ -61,9 +76,12 @@ when their [workflow path filters](../.github/workflows) exclude the entire
 diff. For example, a README change requires `config-contracts`. Check both
 paths of a rename and verify the full diff if GitHub truncates it. Keep the
 queue filters in sync with workflow edits. A job that reports must pass.
-Retargeting a stack alone does not trigger these workflows. After changing
-the base, update the branch with a fresh commit and verify the applicable
-jobs on the new head before signing off again.
+Retargeting a stack sends a `pull_request` `edited` event. The three filtered
+workflows evaluate the new diff and Qodana recomputes its comparison. Other
+PR edits can also rerun checks. Verify runs against the new base even if
+the head SHA stayed the same. For example, retargeting a docs-only change
+to include `configs/` requires a fresh `config-contracts` pass. If a run
+is missing, hold the PR until the branch is updated and CI completes.
 
 The Python smoke test requires manual dispatch and Claude requires a mention.
 Neither is a routine pull request check. Record any intentional optional skip.
@@ -77,10 +95,9 @@ if the token lacks write access. Never grant it extra permissions.
 
 If the report check is absent, verify the permission error in the run log,
 match the run and `qodana-report` artifact to the current head, and inspect
-the report for new findings. Only then may `rmems` post a successful
-`agoge-forger/qodana-report-reviewed` status linking to the evidence on that
-commit. Verify the author. Missing evidence or any unsuccessful report check
-holds the queue even with an attestation.
+the report for new findings. The trusted publisher must verify the owner's
+review of that artifact for this PR, head and base. Missing evidence or any
+unsuccessful report check holds the queue even with an attestation.
 
 ## CodeFactor
 

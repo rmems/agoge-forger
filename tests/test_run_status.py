@@ -19,11 +19,11 @@ import torch
 from typer.testing import CliRunner
 
 from agoge_forger.artifacts.safetensors_io import write_artifact_index
-from agoge_forger.cli import app
-from agoge_forger.run_status import (
+from agoge_forger.checkpoints.run_status import (
     SCHEMA_VERSION,
     build_run_status,
 )
+from agoge_forger.cli import app
 
 TOP_LEVEL_KEYS = {
     "schema_version",
@@ -459,7 +459,7 @@ def test_export_source_uses_the_same_checkpoint_snapshot(tmp_path, monkeypatch):
     run_dir = _make_run_dir(tmp_path)
     first = _write_checkpoint(run_dir, 50)
     real_resolve_export_source = __import__(
-        "agoge_forger.run_status", fromlist=["resolve_export_source_from_snapshot"]
+        "agoge_forger.checkpoints.run_status", fromlist=["resolve_export_source_from_snapshot"]
     ).resolve_export_source_from_snapshot
 
     def create_checkpoint_then_resolve(*args, **kwargs):
@@ -467,7 +467,7 @@ def test_export_source_uses_the_same_checkpoint_snapshot(tmp_path, monkeypatch):
         return real_resolve_export_source(*args, **kwargs)
 
     monkeypatch.setattr(
-        "agoge_forger.run_status.resolve_export_source_from_snapshot",
+        "agoge_forger.checkpoints.run_status.resolve_export_source_from_snapshot",
         create_checkpoint_then_resolve,
     )
 

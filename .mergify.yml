@@ -9,6 +9,9 @@ queue_rules:
     max_checks_retries: 0
     merge_method: squash
     queue_conditions: &required_conditions
+      # RM-185 activation lock. PR numbers start at 1. No label, command or
+      # status can lift this hold. See docs/merge-queue.md before changing it.
+      - number<1
       - base=main
       - label=mergify-ready
       - -closed
@@ -22,7 +25,7 @@ queue_rules:
       - check-success=@codefactor-io/CodeFactor
       - check-success=@github-actions/qodana
       # A read-only token can prevent publication of the separate report.
-      # The owner must verify the artifact on that head (docs/merge-queue.md).
+      # This fallback also needs a trusted publisher before activation.
       - or:
           - check-success=@github-actions/Qodana for Python
           - and:
@@ -78,13 +81,14 @@ queue_rules:
       - or:
           - check-success=@github-actions/consumer-contract
           - and:
-              - '-files~=^(tests/fixtures/consumer/|tests/test_consumer_contract\.py$|\.github/workflows/consumer_contract\.yml$|src/agoge_forger/(data/datasets|datasets|consumer_contract|_cli_consumer|cli|path_safety|_atomic_file)\.py$)'
+              - '-files~=^(tests/fixtures/consumer/|tests/test_consumer_contract\.py$|\.github/workflows/consumer_contract\.yml$|src/agoge_forger/(data/datasets|datasets|consumer_contract|cli/consumer|cli/__init__|path_safety|_atomic_file)\.py$)'
               - check-pending!=@github-actions/consumer-contract
               - check-failure!=@github-actions/consumer-contract
               - check-neutral!=@github-actions/consumer-contract
               - check-skipped!=@github-actions/consumer-contract
               - check-stale!=@github-actions/consumer-contract
-      # Require maintainer evidence for review contents and comment-only tools.
+      # A bare status cannot authenticate its publisher or bind the PR and base.
+      # Keep the activation lock until both attestations are app-qualified.
       - check-success=agoge-forger/reviewed-head
     merge_conditions: *required_conditions
 

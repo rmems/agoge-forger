@@ -378,7 +378,7 @@ def test_artifact_validation_accepts_saved_embedding_layers(tmp_path, cached_tes
 
 
 def test_adapter_with_uppercase_pickle_weight_is_not_a_safe_artifact(tmp_path):
-    from agoge_forger.train.checkpoints import is_adapter_artifact
+    from agoge_forger.checkpoints.recovery import is_adapter_artifact
 
     (tmp_path / "adapter_config.json").write_text("{}", encoding="utf-8")
     (tmp_path / "adapter_model.safetensors").write_bytes(b"safe")

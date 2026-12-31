@@ -4,9 +4,8 @@ from typing import Annotated
 
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from .consumer_contract import ConsumerContractError, run_consumer_contract
-from .logging import logger
+from ..logging import logger
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
 
 
 @app.command("consumer-contract")
@@ -18,6 +17,9 @@ def consumer_contract(
     out_dir: Annotated[str, typer.Option(help="Directory for provenance sidecars")],
 ):
     """Load sample derivatives through the current dataset parser."""
+
+    from ..consumer_contract import ConsumerContractError, run_consumer_contract
+
     try:
         sidecars = run_consumer_contract(input_path, out_dir)
     except (*CLI_PATH_ERRORS, ConsumerContractError) as exc:

@@ -24,9 +24,6 @@ downloads/
 *.swo
 .kilo/
 
-# Dev container
-.devcontainer/
-
 # Project outputs (large / host-local)
 adapters/
 runs/

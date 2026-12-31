@@ -6,8 +6,8 @@ import os
 import pytest
 from typer.testing import CliRunner
 
+from agoge_forger.checkpoints.run_status import build_run_status, find_merged_model_dir
 from agoge_forger.cli import app
-from agoge_forger.run_status import build_run_status, find_merged_model_dir
 from tests.test_run_status import (
     SKIP_IF_ROOT,
     _deny_read_access_or_skip,
@@ -370,7 +370,7 @@ def test_cli_reports_inspection_failure_as_exit_one(runner, tmp_path, monkeypatc
     def _boom(*args, **kwargs):
         raise PermissionError(f"Permission denied: {run_dir}")
 
-    monkeypatch.setattr("agoge_forger._cli_runs.build_run_status", _boom)
+    monkeypatch.setattr("agoge_forger.run_status.build_run_status", _boom)
 
     with caplog.at_level("ERROR", logger="agoge"):
         result = runner.invoke(app, ["run-status", str(run_dir)])

@@ -1,22 +1,19 @@
 """Dataset statistics and immutable split materialization."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from .datasets import dataset_stats as _dataset_stats
-from .logging import logger
-from .mixture_contract import MixtureManifest, compose_mixture, load_mixture_spec
-from .path_safety import resolve_absent_output_directory, resolve_existing_path
-from .split_contract import (
-    SPLIT_NAMES,
-    CanonicalIdentityPolicy,
-    SplitManifest,
-    SplitMaterializationSpec,
-    SplitPolicy,
-    materialize_split,
-)
+from ..logging import logger
+from ..path_safety import resolve_absent_output_directory, resolve_existing_path
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
+
+if TYPE_CHECKING:
+    from ..data.mixture_contract import MixtureManifest
+    from ..data.split_contract import SplitManifest, SplitMaterializationSpec
 
 
 @app.command()
@@ -29,6 +26,9 @@ def dataset_stats(
     ),
 ):
     """Get dataset token statistics."""
+
+    from ..data.datasets import dataset_stats as _dataset_stats
+
     safe_path = str(resolve_existing_path(path, must_be_file=True))
     _dataset_stats(safe_path, model_id, trust_remote_code=trust_remote_code, revision=revision)
 
@@ -70,6 +70,9 @@ def freeze_split(
     group_id_field: str = typer.Option("group_id"),
 ):
     """Materialize an immutable three-way SFT split from a pinned local source."""
+
+    from ..data.split_contract import materialize_split
+
     try:
         safe_source = resolve_existing_path(source, must_be_file=True)
         safe_output = resolve_absent_output_directory(output_dir)
@@ -97,6 +100,8 @@ def freeze_split(
 
 
 def _freeze_split_spec(options: _FreezeSplitOptions) -> SplitMaterializationSpec:
+    from ..data.split_contract import CanonicalIdentityPolicy, SplitMaterializationSpec, SplitPolicy
+
     return SplitMaterializationSpec(
         source_repository=options.source_repository,
         source_revision=options.source_revision,
@@ -121,6 +126,8 @@ def _freeze_split_spec(options: _FreezeSplitOptions) -> SplitMaterializationSpec
 
 
 def _log_freeze_split(manifest: SplitManifest, output_dir: str) -> None:
+    from ..data.split_contract import SPLIT_NAMES
+
     logger.info(
         "source: %s@%s:%s",
         manifest.source.repository,
@@ -139,6 +146,9 @@ def compose_mixture_command(
     output_dir: str = typer.Option(..., help="New immutable mixture snapshot directory"),
 ):
     """Compose frozen splits under an exact accepted-token budget."""
+
+    from ..data.mixture_contract import compose_mixture, load_mixture_spec
+
     try:
         spec_path = resolve_existing_path(spec, must_be_file=True)
         safe_output = resolve_absent_output_directory(output_dir)

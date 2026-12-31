@@ -14,8 +14,8 @@ from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, LlamaConfig, Trainer
 from transformers.training_args import ParallelMode
 
-from agoge_forger._run_status_torch_archive import torch_mapping
-from agoge_forger.run_status import build_run_status
+from agoge_forger.checkpoints._run_status_torch_archive import torch_mapping
+from agoge_forger.checkpoints.run_status import build_run_status
 from tests.test_run_status import (
     TINY_LLAMA_CONFIG,
     _make_run_dir,
@@ -235,7 +235,7 @@ def test_structural_lora_config_is_rejected_before_peft_construction(monkeypatch
         raise AssertionError("untrusted structural config reached get_peft_model")
 
     monkeypatch.setattr(
-        "agoge_forger._run_status_optimizer_order.get_peft_model",
+        "agoge_forger.checkpoints._run_status_optimizer_order.get_peft_model",
         fail_constructor,
     )
 

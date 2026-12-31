@@ -60,8 +60,21 @@ def _import_in_fresh_interpreter(script: str) -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_cli_import_survives_fresh_interpreter():
-    _import_in_fresh_interpreter("from agoge_forger.cli import app")
+def test_cli_help_does_not_import_ml_runtimes():
+    _import_in_fresh_interpreter(
+        "import sys\n"
+        "from typer.main import get_command\n"
+        "from typer.testing import CliRunner\n"
+        "from agoge_forger.cli import app\n"
+        "runner = CliRunner()\n"
+        "commands = get_command(app).commands\n"
+        "assert len(commands) == 21\n"
+        "for args in [['--help'], *[[name, '--help'] for name in commands]]:\n"
+        "    result = runner.invoke(app, args)\n"
+        "    assert result.exit_code == 0, (args, result.exception)\n"
+        "heavy = {'torch', 'datasets', 'transformers', 'accelerate', 'peft', 'trl'}\n"
+        "assert heavy.isdisjoint(sys.modules), heavy.intersection(sys.modules)\n"
+    )
 
 
 def test_eval_generate_import_survives_fresh_interpreter():
@@ -114,8 +127,8 @@ def test_held_out_eval_cli_wires_library_path(tmp_path, monkeypatch):
         (output / "report.md").write_text("ok\n")
         return output
 
-    monkeypatch.setattr("agoge_forger._cli_eval._evaluation_arms", fake_arms)
-    monkeypatch.setattr("agoge_forger._cli_eval.run_held_out_eval", fake_run)
+    monkeypatch.setattr("agoge_forger.cli.eval._evaluation_arms", fake_arms)
+    monkeypatch.setattr("agoge_forger.eval.harness.run_held_out_eval", fake_run)
     runner = CliRunner()
     output = tmp_path / "eval" / "cli"
     result = runner.invoke(
@@ -157,8 +170,8 @@ def test_g0_held_out_eval_cli_wires_library_path(tmp_path, monkeypatch):
         output.mkdir(parents=True)
         return output
 
-    monkeypatch.setattr("agoge_forger._cli_eval._g0_base_arm", fake_arm)
-    monkeypatch.setattr("agoge_forger._cli_eval.run_g0_base_eval", fake_run)
+    monkeypatch.setattr("agoge_forger.cli.eval._g0_base_arm", fake_arm)
+    monkeypatch.setattr("agoge_forger.eval.harness.run_g0_base_eval", fake_run)
     output = tmp_path / "g0" / "cli"
     result = CliRunner().invoke(
         app,

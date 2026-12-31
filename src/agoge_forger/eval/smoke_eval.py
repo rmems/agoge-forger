@@ -4,9 +4,9 @@ import os
 import torch
 from peft import PeftModel
 
+from ..checkpoints.recovery import infer_base_revision_from_adapter
 from ..logging import logger
 from ..models.load import load_base_model
-from ..train.checkpoints import infer_base_revision_from_adapter
 
 
 def run_smoke_eval(

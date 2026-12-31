@@ -1,12 +1,15 @@
 """Training entry points."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import typer
 
-from ._cli_app import CLI_PATH_ERRORS, app, exit_on_error
-from .config import ExperimentConfig, load_config
-from .telemetry.window import overlay_cli_telemetry
-from .train.lora import train_lora as _train_lora
-from .train.qlora import train_qlora as _train_qlora
+from ._app import CLI_PATH_ERRORS, app, exit_on_error
+
+if TYPE_CHECKING:
+    from ..config import ExperimentConfig
 
 _RUN_ID_HELP = "Stable agoge_run_id for GPU/CUDA correlation (default: config run_name)"
 _PROFILE_WINDOW_HELP = (
@@ -22,6 +25,9 @@ def _load(config: str):
     stats the dataset — all ordinary operator mistakes that should not surface as
     a traceback.
     """
+
+    from ..config import load_config
+
     try:
         return load_config(config)
     except (*CLI_PATH_ERRORS, TypeError) as e:
@@ -33,6 +39,8 @@ def _apply_telemetry_cli(
     run_id: str | None,
     profile_window: str | None,
 ) -> ExperimentConfig:
+    from ..telemetry.window import overlay_cli_telemetry
+
     try:
         cfg.telemetry = overlay_cli_telemetry(cfg.telemetry, run_id, profile_window)
     except ValueError as error:
@@ -47,7 +55,11 @@ def train_qlora(
     profile_window: str | None = typer.Option(None, help=_PROFILE_WINDOW_HELP),
 ):
     """Run QLoRA training."""
+
     cfg = _apply_telemetry_cli(_load(config), run_id, profile_window)
+
+    from ..train.qlora import train_qlora as _train_qlora
+
     _train_qlora(cfg)
 
 
@@ -58,5 +70,9 @@ def train_lora(
     profile_window: str | None = typer.Option(None, help=_PROFILE_WINDOW_HELP),
 ):
     """Run LoRA training."""
+
     cfg = _apply_telemetry_cli(_load(config), run_id, profile_window)
+
+    from ..train.lora import train_lora as _train_lora
+
     _train_lora(cfg)

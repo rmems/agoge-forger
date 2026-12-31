@@ -12,8 +12,8 @@ from peft import LoraConfig, get_peft_model, get_peft_model_state_dict
 from transformers import AutoModelForCausalLM, GPT2Config, LlamaConfig
 from typer.testing import CliRunner
 
+from agoge_forger.checkpoints.run_status import build_run_status
 from agoge_forger.cli import app
-from agoge_forger.run_status import build_run_status
 from tests.test_run_status import (
     SKIP_IF_ROOT,
     TINY_LLAMA_CONFIG,
@@ -477,7 +477,7 @@ def test_catastrophic_target_regex_is_rejected_within_subprocess_deadline():
     script = """
 import time
 
-from agoge_forger._run_status_lora import _module_matches_targets, _target_spec
+from agoge_forger.checkpoints._run_status_lora import _module_matches_targets, _target_spec
 
 target = _target_spec('(a+)+$')
 start = time.monotonic()

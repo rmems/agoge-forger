@@ -8,10 +8,14 @@ from types import SimpleNamespace
 import pytest
 from typer.testing import CliRunner
 
-from agoge_forger._run_status_artifact_index import artifact_index_usable
 from agoge_forger.artifacts.safetensors_io import write_artifact_index
+from agoge_forger.checkpoints._run_status_artifact_index import artifact_index_usable
+from agoge_forger.checkpoints.run_status import (
+    build_run_status,
+    find_merged_model_dir,
+    is_merged_model_dir,
+)
 from agoge_forger.cli import app
-from agoge_forger.run_status import build_run_status, find_merged_model_dir, is_merged_model_dir
 from tests.test_run_status import (
     TINY_LLAMA_CONFIG,
     TINY_LLAMA_SHAPES,
@@ -170,7 +174,7 @@ def test_deeply_nested_shard_index_fails_closed(runner, tmp_path):
 
 
 def test_shard_index_must_not_be_a_symlink(tmp_path):
-    from agoge_forger._run_status_safetensors import _load_shard_weight_map
+    from agoge_forger.checkpoints._run_status_safetensors import _load_shard_weight_map
 
     merged = tmp_path / "merged"
     merged.mkdir()
@@ -182,7 +186,7 @@ def test_shard_index_must_not_be_a_symlink(tmp_path):
 
 
 def test_shard_index_has_a_bounded_metadata_size(tmp_path):
-    from agoge_forger._run_status_safetensors import _load_shard_weight_map
+    from agoge_forger.checkpoints._run_status_safetensors import _load_shard_weight_map
 
     merged = tmp_path / "merged"
     merged.mkdir()
@@ -250,7 +254,7 @@ def test_numbered_shard_series_must_be_complete(tmp_path):
 
 
 def test_absurd_shard_total_is_rejected_without_expanding_range(monkeypatch):
-    from agoge_forger import _run_status_safetensors as module
+    from agoge_forger.checkpoints import _run_status_safetensors as module
 
     def fail_range(*args):
         raise AssertionError("must not materialize the attacker-controlled total")
@@ -429,7 +433,7 @@ def test_merged_config_requires_recognized_local_model_type(tmp_path):
 
 
 def test_merged_config_requires_causal_lm_model_type(tmp_path):
-    from agoge_forger._run_status_validation import _local_causal_lm_config
+    from agoge_forger.checkpoints._run_status_validation import _local_causal_lm_config
 
     merged = tmp_path / "merged"
     merged.mkdir()
@@ -493,7 +497,7 @@ def test_unsharded_model_rejects_extra_root_model_safetensors(tmp_path):
 def test_huge_architecture_is_rejected_before_meta_model_construction(
     tmp_path, monkeypatch, model_type, multiplicity_key
 ):
-    from agoge_forger import _run_status_validation as validation
+    from agoge_forger.checkpoints import _run_status_validation as validation
 
     merged = tmp_path / "merged"
     merged.mkdir()
@@ -515,7 +519,7 @@ def test_huge_architecture_is_rejected_before_meta_model_construction(
 def test_multiplicative_architecture_is_rejected_before_meta_model_construction(
     tmp_path, monkeypatch
 ):
-    from agoge_forger import _run_status_validation as validation
+    from agoge_forger.checkpoints import _run_status_validation as validation
 
     merged = tmp_path / "merged"
     merged.mkdir()
@@ -604,7 +608,7 @@ def test_broken_symlink_in_artifact_tree_is_not_ignored(tmp_path):
 
 
 def test_validation_json_loader_rejects_symlinked_metadata(tmp_path):
-    from agoge_forger._run_status_validation import _load_json_object
+    from agoge_forger.checkpoints._run_status_validation import _load_json_object
 
     external = tmp_path / "external.json"
     external.write_text("{}")
@@ -615,7 +619,7 @@ def test_validation_json_loader_rejects_symlinked_metadata(tmp_path):
 
 
 def test_offline_pretrained_loader_preserves_security_flags(tmp_path):
-    from agoge_forger import _run_status_validation as validation
+    from agoge_forger.checkpoints import _run_status_validation as validation
 
     calls = []
 
@@ -630,8 +634,8 @@ def test_offline_pretrained_loader_preserves_security_flags(tmp_path):
 
 
 def test_adapter_base_config_forwards_pinned_revision_and_security_flags(monkeypatch):
-    from agoge_forger import _run_status_pretrained as pretrained
-    from agoge_forger import _run_status_validation as validation
+    from agoge_forger.checkpoints import _run_status_pretrained as pretrained
+    from agoge_forger.checkpoints import _run_status_validation as validation
 
     calls = []
     loaded = validation.CONFIG_MAPPING["llama"]()
@@ -694,7 +698,7 @@ def test_adapter_base_config_forwards_pinned_revision_and_security_flags(monkeyp
 
 
 def test_validation_json_loader_fails_closed_on_deep_json(tmp_path):
-    from agoge_forger._run_status_validation import _load_json_object
+    from agoge_forger.checkpoints._run_status_validation import _load_json_object
 
     metadata = tmp_path / "adapter_config.json"
     metadata.write_text('{"nested":' + "[" * 100_000 + "{}" + "]" * 100_000 + "}")

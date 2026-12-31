@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import pytest
 from transformers.utils import hub as transformers_hub
 
-import agoge_forger._run_status_base_model as base_model_validation
-import agoge_forger._run_status_hub_cache as hub_cache
-import agoge_forger._run_status_validation as validation
+import agoge_forger.checkpoints._run_status_base_model as base_model_validation
+import agoge_forger.checkpoints._run_status_hub_cache as hub_cache
+import agoge_forger.checkpoints._run_status_validation as validation
 from tests.test_run_status import (
     TINY_LLAMA_CONFIG,
     TINY_LLAMA_SHAPES,

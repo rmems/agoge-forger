@@ -4,10 +4,10 @@ import json
 
 import pytest
 
+from agoge_forger.checkpoints.recovery import infer_base_revision_from_adapter
 from agoge_forger.eval import ArtifactProducerProvenance
 from agoge_forger.eval.smoke_eval import run_smoke_eval
 from agoge_forger.export.merge_adapter import export_final_model, merge_adapter
-from agoge_forger.train.checkpoints import infer_base_revision_from_adapter
 from tests.evaluation_contract_cases import model_provenance
 
 PINNED_REVISION = "d3040b7c81a0a810fa13c6f392f3e304a0e121d5"

@@ -2,6 +2,8 @@ name: Config Contract Gate
 
 on:
   pull_request:
+    # Retargeting can change which paths are in the PR without a push.
+    types: [opened, synchronize, reopened, edited]
     paths:
       - "configs/**"
       - "src/agoge_forger/config.py"

@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from agoge_forger import _cli_eval as cli_eval
 from agoge_forger.cli import app
+from agoge_forger.cli import eval as cli_eval
 from agoge_forger.eval.compare import compare_arms
 from agoge_forger.eval.harness import HeldOutEvalRuntime, run_held_out_eval
 from agoge_forger.eval.rescore import rescore_paired_bundle
@@ -174,9 +174,9 @@ def test_eval_cli_forwards_scoring_version(tmp_path, monkeypatch):
         seen["inputs"] = inputs
         return base, sft, object()
 
-    monkeypatch.setattr("agoge_forger._cli_eval._evaluation_arms", fake_arms)
+    monkeypatch.setattr("agoge_forger.cli.eval._evaluation_arms", fake_arms)
     monkeypatch.setattr(
-        "agoge_forger._cli_eval.run_held_out_eval", lambda **kwargs: Path(kwargs["output_dir"])
+        "agoge_forger.eval.harness.run_held_out_eval", lambda **kwargs: Path(kwargs["output_dir"])
     )
     args = [
         "held-out-eval",

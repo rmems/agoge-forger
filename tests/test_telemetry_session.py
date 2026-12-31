@@ -56,7 +56,7 @@ def test_cli_profile_window_flag(tmp_path, monkeypatch):
     def fake_train(cfg):
         seen["cfg"] = cfg
 
-    monkeypatch.setattr("agoge_forger._cli_train._train_qlora", fake_train)
+    monkeypatch.setattr("agoge_forger.train.qlora.train_qlora", fake_train)
     result = CliRunner().invoke(
         app,
         [
