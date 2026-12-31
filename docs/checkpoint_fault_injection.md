@@ -1,7 +1,7 @@
 # Checkpoint fault injection
 
 This repository proves single-process checkpoint recovery on CPU. The
-bounded fake trainer in `agoge_forger.train.fault_harness` does not download
+bounded fake trainer in `agoge_forger.checkpoints.fault_harness` does not download
 models, allocate CUDA memory, or start a distributed job. GitHub CI runs that
 path only.
 

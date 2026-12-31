@@ -24,10 +24,10 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
   `uv run pytest tests/` fails those 5 tests and passes the rest.
 - Recipes live in the root `justfile` (`just --list`); the Makefile is a thin alias
   that calls `just <target>`. Makefile targets: `setup`, `check` / `check-torch` (prints torch/CUDA/VRAM),
-  `test`, `lint` (ruff check + mypy; not format), `train-smoke` (QLoRA on
-  `configs/minicpm5_canary.yaml`, needs the GPU and model weights), `eval-smoke`
-  (needs `adapters/minicpm5_canary` from `train-smoke`).
-- `uv run agoge --help` lists every CLI command (`src/agoge_forger/cli.py`).
+  `test`, `lint` (Ruff check and mypy), `train-smoke` (one offline CPU SFT step),
+  and `eval-smoke` (requires an existing GPU-trained adapter at
+  `adapters/minicpm5_canary` by default).
+- `uv run agoge --help` lists every CLI command (`agoge_forger.cli:app`).
 - **Run the gate on Linux (WSL), not native Windows.** On native Windows the TRL
   import fails with a cp1252 decode error unless `PYTHONUTF8=1` is set; even then,
   mypy reports `os.O_DIRECTORY` (pass `--platform linux` to match CI) and about 300
@@ -39,7 +39,7 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
 - `src/agoge_forger/`: the only package. Entry point is `agoge = agoge_forger.cli:app`
   (Typer); the commands are in `_cli_*.py`.
   - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`), preflight, checkpoints, resume
-    state, fault harness.
+    state and fault harness. The latter three have compatibility imports here.
   - `eval/`: smoke eval, G0 and held-out base-vs-SFT generation, scoring, comparison,
     eval bundles and their schemas.
   - `export/`: adapter merge (`merge_adapter.py`) and final-model export. See [GGUF guidance](README.md#gguf-export).
@@ -48,8 +48,8 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
     inspection, safetensors I/O, profiler markers and windows, and the torch environment check.
   - `split_*`, `mixture_*`, `consumer_contract.py`: frozen splits, token-budget
     mixtures, and the dataset consumer contract.
-  - `run_status.py`, `_run_status_*.py`, `cleanup_run.py`: run readiness and checkpoint
-    cleanup.
+  - `checkpoints/`: checkpoint discovery, publishing, resume state, fault injection,
+    run readiness, and checkpoint cleanup.
 - `configs/`: shipped trainer YAML (`granite_4_1_flagship.yaml`, `minicpm5_canary.yaml`,
   plus a `.example`). These set `output_dir: "adapters"`.
 - `datasets/`: `README.md` and `samples/tiny_sft.jsonl` only. Real data lives outside

@@ -3,8 +3,8 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from agoge_forger.cli import app
-from agoge_forger.mixture_contract import MixtureCompositionSpec, load_mixture_spec
-from agoge_forger.split_contract import canonical_json_bytes
+from agoge_forger.data.mixture_contract import MixtureCompositionSpec, load_mixture_spec
+from agoge_forger.data.split_contract import canonical_json_bytes
 from tests.mixture_composer_fixtures import (
     ComposeSpecOptions,
     compose_spec,

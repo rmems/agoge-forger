@@ -2,6 +2,12 @@
 
 Agoge Forger is a Python/PyTorch-first post-training research platform for reproducible SFT, evaluation, checkpoints, experiment manifests, and Hugging Face model releases. It is designed for local RTX 5080 development with Transformers, TRL, PEFT, and bitsandbytes.
 
+To follow a supervised run, start with the [SFT training loop](src/agoge_forger/train/sft/trainer.py)
+and the [guide to masks, checkpoints and run manifests](docs/sft_training_layout.md).
+Keep historical scoring and report reproduction on the existing `eval/` commands
+until [Peira](https://github.com/rmems/peira) matches their results and CLI behavior.
+Use Peira for independent benchmarks.
+
 ## Repository boundaries
 
 Agoge owns training, evaluation, checkpoints, manifests, and releases. It consumes versioned inputs rather than duplicating other repositories:
@@ -15,14 +21,60 @@ Agoge owns training, evaluation, checkpoints, manifests, and releases. It consum
 
 There are no first-party CUDA, Rust, Julia, JAX, or cloud-infrastructure implementation trees in this repository.
 
-## Quickstart
+## CPU practice and smoke test
 
-Use Python 3.14 (uv can install it automatically if it is not available locally).
+Start with the [completion-only PyTorch exercise](practice/README.md). Its
+standalone CPU setup installs a CPU PyTorch wheel and uses a local token batch.
+The [offline completed-orders SQL walkthrough](docs/completed-orders-lesson.md)
+traces an example from a prototype through the SFT and evaluation interfaces.
+
+Run the offline SFT smoke test on **Linux** with Python 3.14. The `freeze-split`
+step requires a temporary filesystem that supports `renameat2(RENAME_NOREPLACE)`.
+If necessary, set `TMPDIR` to a directory on a compatible filesystem. The locked
+project environment can install CUDA libraries, but this test uses a tiny,
+randomly initialized model on CPU.
 
 ```bash
-uv sync --python 3.14 --frozen --extra dev
+uv sync --python 3.14 --locked --extra dev
+just train-smoke
+```
+
+The smoke test freezes a local fixture using the Agoge CLI, validates the
+training split provenance, checks the completion mask, and verifies one
+optimizer update. It also checks that provenance validation rejects a modified
+split. It needs no downloaded model or credentials.
+
+## RTX 5080 training
+
+Follow the [RTX 5080 training guide](docs/rtx5080_local_training.md) to prepare a
+GPU run. Treat [the MiniCPM5 canary](configs/minicpm5_canary.yaml) as a GPU template.
+It ships with sample rows, an unset revision, and empty LoRA targets. Keep the
+[frozen snapshot](docs/frozen_split_and_eval_contracts.md) intact. Leave
+`split_manifest.json` at the snapshot root and point your run config at the
+train file inside `splits/`.
+
+```yaml
+dataset_path: /path/to/snapshot/splits/train.jsonl
+```
+
+Pin `revision` to the immutable base-model commit. The inspection commands have
+no `--revision` flag, so pass a local model snapshot of that exact commit. LoRA
+discovery loads weights. For example, to inspect the
+[MiniCPM5 code-repair revision](docs/completion-only-training.md), run
+
+```bash
 uv run agoge check-torch
-uv run agoge train-qlora --config configs/minicpm5_canary.yaml
+model_snapshot=/path/to/snapshots/156170697656c48f69915b33a2fb44110242187c
+uv run agoge model-metadata --model-id "$model_snapshot"
+uv run agoge inspect-lora-targets --model-id "$model_snapshot"
+```
+
+Copy verified module names into `target_modules`. Keep `trust_remote_code`
+disabled unless the architecture has been explicitly reviewed. Once the run
+config is ready, start training with
+
+```bash
+uv run agoge train-qlora --config /path/to/prepared-gpu-canary.yaml
 ```
 
 The canary is `openbmb/MiniCPM5-1B-Base`; the measured flagship is `ibm-granite/granite-4.1-3b-base`. The recorded RM-760 run compares G0 (untouched base) with G1 (base plus one frozen code-repair SFT) on 16 held-out tasks. The three scorers disagree, so read them side by side:
@@ -34,15 +86,6 @@ The canary is `openbmb/MiniCPM5-1B-Base`; the measured flagship is `ibm-granite/
 | `doctest-v1` (post hoc) | 11/16 | 10/16 | −0.0625 | 2 / 3 / 11 |
 
 The pre-registered `exact-match-v1` conclusion is **improved**, but the whole v1 delta is markdown-fence formatting (G0 fenced 16/16 replies, G1 0/16), not repair ability; under the format-invariant scorers the arms are indistinguishable at n=16. The pre-registered result is in [`reports/granite-4.1-first-sft/rm760-code-repair-v1-rm760-20260914/report.md`](reports/granite-4.1-first-sft/rm760-code-repair-v1-rm760-20260914/report.md); the post hoc re-score is #192 (#183). New measured runs still pin an immutable Hub revision and complete the compatibility, split, and evaluation contracts before inspecting results.
-
-To inspect an architecture before choosing LoRA targets:
-
-```bash
-uv run agoge model-metadata --model-id openbmb/MiniCPM5-1B-Base
-uv run agoge inspect-lora-targets --model-id openbmb/MiniCPM5-1B-Base
-```
-
-`trust_remote_code` defaults to `false`; enable it only after an explicit architecture review.
 
 ## Using just
 
@@ -56,11 +99,12 @@ just setup                 # uv sync --python 3.14 --frozen --extra dev
 just ci                    # the full PR quality gate, in CI order
 just test -k split -q      # extra arguments pass through to pytest
 just help train-qlora      # uv run agoge train-qlora --help
-just train configs/granite_4_1_flagship.yaml --run-id run_001
+just train-smoke            # verify the CPU SFT path offline
+just train /path/to/prepared-gpu-canary.yaml --run-id run_001
 just agoge run-status --help   # any other agoge command
 ```
 
-Recipes marked `[CUDA]` in `just --list` (`train`, `train-lora`, `train-smoke`, `eval`,
+Recipes marked `[CUDA]` in `just --list` (`train`, `train-lora`, `eval`,
 `eval-g0`, `eval-smoke`) need a GPU and model weights. On a GPU host, run the suite as
 `CUDA_VISIBLE_DEVICES= just test` (see `tests/test_consumer_contract.py`). The
 `Makefile` targets still work; each one now calls the `just` recipe of the same name.
@@ -224,6 +268,16 @@ closed with exit `1`. See [Reproducibility bundle schema](docs/contracts/reprodu
 
 ## Validation
 
+To enable pre-commit hooks in a fresh clone, run these commands from the
+repository root. The Ruff hook uses the version pinned in the dev extra.
+
+```bash
+uv sync --python 3.14 --locked --extra dev
+uv run pre-commit install
+```
+
+Run the project checks manually before submitting a pull request.
+
 ```bash
 uv run ruff check .
 uv run ruff format --check .
@@ -241,7 +295,7 @@ forward/backward/optimizer window and emit joinable markers:
 ```bash
 AGOGE_RUN_ID=run_minicpm5_profile_001 \
 AGOGE_PROFILE_WINDOW=train:1-1 \
-uv run agoge train-qlora --config configs/minicpm5_canary.yaml
+uv run agoge train-qlora --config /path/to/prepared-gpu-canary.yaml
 ```
 
 See [Bounded CUDA profiling windows](docs/cuda_profiling_windows.md).

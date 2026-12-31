@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .._atomic_directory import rename_noreplace, require_rename_noreplace_support
 from .._source_snapshot import nearest_existing_output_ancestor
-from ..split_contract import canonical_json_bytes
+from ..data.split_contract import canonical_json_bytes
 from ._artifact_schema import FrozenEvaluationModel
 from .compare import ComparisonSummary
 from .contract import PairedEvaluationContract

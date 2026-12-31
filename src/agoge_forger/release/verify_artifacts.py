@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from .._strict_json import decode_json_object
 from ..config import ExperimentConfig
+from ..data.split_schema import SplitManifest
 from ..eval import (
     ArtifactIndex,
     ArtifactIndexEntry,
@@ -17,7 +18,6 @@ from ..eval import (
     portable_artifact_path,
     scan_bundle,
 )
-from ..split_schema import SplitManifest
 from .report import BundleFailure
 from .schema import ReproducibilityBundle
 from .verify_errors import classify_scan_error, index_parse_failure

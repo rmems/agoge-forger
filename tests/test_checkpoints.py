@@ -1,7 +1,8 @@
+from importlib import import_module
+
 import pytest
 
-from agoge_forger.export.merge_adapter import export_final_model
-from agoge_forger.train.checkpoints import (
+from agoge_forger.checkpoints.recovery import (
     find_latest_valid_checkpoint,
     infer_base_model_from_adapter,
     is_adapter_artifact,
@@ -11,6 +12,7 @@ from agoge_forger.train.checkpoints import (
     resolve_export_source_from_snapshot,
     resolve_resume_checkpoint,
 )
+from agoge_forger.export.merge_adapter import export_final_model
 
 
 def _write_checkpoint(root, step, base_model="Qwen/Qwen3.5-0.5B"):
@@ -221,3 +223,41 @@ def test_is_valid_checkpoint_accepts_path_or_str(tmp_path):
     assert is_valid_checkpoint(checkpoint) is True
     assert is_valid_checkpoint(str(checkpoint)) is True
     assert is_valid_checkpoint(run_dir / "missing") is False
+
+
+@pytest.mark.parametrize(
+    ("legacy", "current"),
+    [
+        ("train.checkpoints", "recovery"),
+        ("train.checkpoint_publish", "checkpoint_publish"),
+        ("train.resume_state", "resume_state"),
+        ("train.fault_harness", "fault_harness"),
+        ("run_status", "run_status"),
+        ("cleanup_run", "cleanup_run"),
+    ]
+    + [
+        (name, name)
+        for name in (
+            "_run_status_architecture",
+            "_run_status_artifact_index",
+            "_run_status_base_model",
+            "_run_status_hub_cache",
+            "_run_status_lora",
+            "_run_status_lora_config",
+            "_run_status_optimizer_order",
+            "_run_status_pretrained",
+            "_run_status_rng",
+            "_run_status_safetensors",
+            "_run_status_target_pattern",
+            "_run_status_torch_archive",
+            "_run_status_trainer_metadata",
+            "_run_status_trainer_state",
+            "_run_status_validation",
+            "_run_status_zip_directory",
+        )
+    ],
+)
+def test_checkpoint_compatibility_imports_share_module_identity(legacy, current):
+    assert import_module(f"agoge_forger.{legacy}") is import_module(
+        f"agoge_forger.checkpoints.{current}"
+    )

@@ -1,11 +1,11 @@
 import pytest
 import torch
 
+from agoge_forger.data.split_contract import SerializerBinding
 from agoge_forger.eval._artifact_schema import ArtifactIndexReference
 from agoge_forger.eval.contract import DecodingContract, EvaluationArm
 from agoge_forger.eval.generate import PreparedTask, generate_completions, load_arm_model
 from agoge_forger.eval.serializers import code_repair_prompt
-from agoge_forger.split_contract import SerializerBinding
 
 _REVISION = "abcdef0123456789abcdef0123456789abcdef01"
 _SHA256 = "a" * 64

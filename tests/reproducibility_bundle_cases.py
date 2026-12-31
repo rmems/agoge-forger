@@ -4,6 +4,14 @@ import json
 from pathlib import Path
 
 from agoge_forger.config import ExperimentConfig
+from agoge_forger.data.split_contract import (
+    SplitManifest,
+    SplitMaterializationSpec,
+    SplitPolicy,
+    canonical_json_bytes,
+    materialize_split,
+    sha256_file,
+)
 from agoge_forger.eval.contract import (
     ArtifactIndexReference,
     DecodingContract,
@@ -12,14 +20,6 @@ from agoge_forger.eval.contract import (
     logical_task_set_sha256,
 )
 from agoge_forger.release.schema import BundlePointers, write_reproducibility_bundle
-from agoge_forger.split_contract import (
-    SplitManifest,
-    SplitMaterializationSpec,
-    SplitPolicy,
-    canonical_json_bytes,
-    materialize_split,
-    sha256_file,
-)
 from tests.evaluation_contract_cases import (
     MODEL_REPOSITORY,
     MODEL_REVISION,
