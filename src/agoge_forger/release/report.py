@@ -4,20 +4,16 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
-from enum import Enum
 from typing import Any, Literal
+
+from .. import _report_formats
+
+BundleVerifyFormat = _report_formats.BundleVerifyFormat
 
 VERIFICATION_REPORT_VERSION: Literal["agoge.bundle-verification.v1"] = (
     "agoge.bundle-verification.v1"
 )
 BundleVerdict = Literal["pass", "fail"]
-
-
-class BundleVerifyFormat(str, Enum):
-    """Supported `agoge verify-bundle --format` renderings."""
-
-    json = "json"
-    table = "table"
 
 
 @dataclass(frozen=True)

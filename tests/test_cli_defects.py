@@ -196,9 +196,10 @@ def test_export_merges_the_source_its_provenance_came_from(runner, tmp_path, mon
         # so the test isolates *which path* it was read from.
         seen["provenance_source"] = str(path)
 
-    monkeypatch.setattr("agoge_forger._cli_export._run_export", fake_export)
+    monkeypatch.setattr("agoge_forger.cli.export._run_export", fake_export)
     monkeypatch.setattr(
-        "agoge_forger._cli_export.producer_provenance_from_adapter", fake_provenance
+        "agoge_forger.artifacts.producer_provenance.producer_provenance_from_adapter",
+        fake_provenance,
     )
 
     result = runner.invoke(
@@ -209,3 +210,36 @@ def test_export_merges_the_source_its_provenance_came_from(runner, tmp_path, mon
     _assert_clean_exit(result, 0)
     # Whatever provenance was read from is exactly what gets exported.
     assert seen["adapter_path"] == seen["provenance_source"]
+
+
+def test_inspect_model_reports_loaded_parameter_count_and_module_types(runner, monkeypatch, caplog):
+    from types import SimpleNamespace
+
+    from torch.nn import Linear, Sequential
+
+    class TinyModel(Sequential):
+        config = SimpleNamespace(architectures=["TinyModel"])
+
+        @property
+        def dtype(self):
+            return self[0].weight.dtype
+
+        def num_parameters(self):
+            return sum(parameter.numel() for parameter in self.parameters())
+
+    model = TinyModel(Linear(1024, 8192, bias=False, device="meta"))
+    monkeypatch.setattr(
+        "agoge_forger.models.inspect.load_base_model", lambda *args, **kwargs: (model, None)
+    )
+
+    with caplog.at_level("INFO", logger="agoge"):
+        result = runner.invoke(app, ["inspect-model", "--model-id", "local-tiny-model"])
+
+    _assert_clean_exit(result, 0)
+    assert "Architecture: ['TinyModel']" in caplog.text
+    assert "Parameters: 0.01 B" in caplog.text
+    module_types = next(
+        message for message in caplog.messages if message.startswith("Module types found:")
+    )
+    assert "TinyModel" in module_types
+    assert "Linear" in module_types

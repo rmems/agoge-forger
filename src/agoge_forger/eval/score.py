@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Literal
 
+from .. import _scoring_versions
 from ._artifact_schema import FrozenEvaluationModel
 from ._doctest_runner import (
     DOCTEST_TIMEOUT_SECONDS,
@@ -22,14 +23,11 @@ from ._doctest_runner import (
 )
 from ._fence import extract_fenced_code
 
-OBJECTIVE_SCORING_VERSION = "exact-match-v1"
-EXACT_MATCH_V2_SCORING_VERSION = "exact-match-v2"
-DOCTEST_V1_SCORING_VERSION = "doctest-v1"
-SUPPORTED_SCORING_VERSIONS = (
-    OBJECTIVE_SCORING_VERSION,
-    EXACT_MATCH_V2_SCORING_VERSION,
-    DOCTEST_V1_SCORING_VERSION,
-)
+DOCTEST_V1_SCORING_VERSION = _scoring_versions.DOCTEST_V1_SCORING_VERSION
+EXACT_MATCH_V2_SCORING_VERSION = _scoring_versions.EXACT_MATCH_V2_SCORING_VERSION
+OBJECTIVE_SCORING_VERSION = _scoring_versions.OBJECTIVE_SCORING_VERSION
+SUPPORTED_SCORING_VERSIONS = _scoring_versions.SUPPORTED_SCORING_VERSIONS
+
 ExampleVerdict = Literal["correct", "incorrect", "invalid"]
 GenerationStatus = Literal["ok", "unsupported", "invalid"]
 

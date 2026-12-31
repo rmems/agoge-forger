@@ -1,7 +1,119 @@
 {
   "rule_sets": [
     {
-      "matching_content_path": "src/agoge_forger/_cli_*.py",
+      "matching_content_path": "src/agoge_forger/cli/completion_data.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/consumer.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/data.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/env.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/eval.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/export.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/release.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/runs.py",
+      "rules": [
+        {
+          "name": "Excess Number of Function Arguments",
+          "weight": 0.0
+        },
+        {
+          "name": "Missing Arguments Abstractions",
+          "weight": 0.0
+        }
+      ],
+      "thresholds": []
+    },
+    {
+      "matching_content_path": "src/agoge_forger/cli/train.py",
       "rules": [
         {
           "name": "Excess Number of Function Arguments",

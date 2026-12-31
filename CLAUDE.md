@@ -36,8 +36,7 @@ CUDA_VISIBLE_DEVICES= uv run pytest tests/ -q
 
 ## Architecture map
 
-- `src/agoge_forger/`: the only package. Entry point is `agoge = agoge_forger.cli:app`
-  (Typer); the commands are in `_cli_*.py`.
+- `src/agoge_forger/`: the only package. The Typer entry point is `agoge = agoge_forger.cli:app`, with handlers under `cli/`.
   - `train/`: LoRA/QLoRA trainer (TRL `SFTConfig`), preflight, checkpoints, resume
     state and fault harness. The latter three have compatibility imports here.
   - `eval/`: smoke eval, G0 and held-out base-vs-SFT generation, scoring, comparison,

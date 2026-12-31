@@ -193,7 +193,7 @@ def build_run_status(
     """Build the JSON-serializable readiness report for one run directory.
 
     Resolve the path again here so direct library callers get the same traversal
-    and existence checks as callers of `agoge run-status`.
+    and existence checks as `agoge run-status` in `cli/runs.py`.
 
     Every key of the schema is always present; unknown values are None.
     """

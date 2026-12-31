@@ -5,12 +5,12 @@ the repository keeps CodeScene's defaults.
 
 | Path | Rules at weight 0 |
 | --- | --- |
-| `src/agoge_forger/_cli_*.py` | `Excess Number of Function Arguments`, `Missing Arguments Abstractions` |
+| The nine handler files in `src/agoge_forger/cli/` listed in `code-health-rules.json` | `Excess Number of Function Arguments`, `Missing Arguments Abstractions` |
 | `src/agoge_forger/eval/rescore.py` | `Overall Code Complexity` |
 
 ## Why: Typer command modules
 
-The `_cli_*.py` modules hold the Typer command functions, and in Typer a command's **parameters are
+The scoped CLI modules hold the Typer command functions, and in Typer a command's **parameters are
 its CLI flags** — one parameter per `--flag`, each carrying its own help text:
 
 | Command | Parameters | What they are |
